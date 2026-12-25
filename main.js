@@ -1,0 +1,268 @@
+/* The pet follows the mouse and reacts to it: clicks, yarn, shaking, rest and music. Plus the Wallpaper Engine hooks. */
+(() => {
+'use strict';
+const { TAU, clamp, lerp, smooth, angDiff, SP, STAND, POSES, mixPose, strideOf, dutyOf, liftOf, gaitOffsets, newLag, stepLag, drawPanda } = Rig;
+const bg = document.getElementById('bg'), fg = document.getElementById('fg'), g = fg.getContext('2d');
+const inWE = typeof window.wallpaperRegisterAudioListener === 'function';
+const cfg = { size: 1, speed: 1, music: true, bones: false, yarn: true, fps: 0 };
+const rand = (a, b) => a + Math.random() * (b - a), FRONT = Math.PI / 2;
+
+let W = 1, H = 1, S = 60, dpr = 1, T = 0, paused = false, yarn = null;
+const mouse = { x: 0, y: 0, px: 0, py: 0, seen: false };
+const A = {
+  x: 0, z: 0, h: FRONT, w: 0, sp: 0, phase: 0, run: 0, amp: 0, state: 'move', st: 0, from: null, bt: 1, bd: .4, hold: 0,
+  pose: Object.assign({}, STAND), lag: newLag(FRONT), lookY: 0, lookP: 0, lookVY: 0, lookVP: 0, glance: 0, glanceT: 2, blink: 2,
+  going: false, rest: 0, side: -1, bat: 0, purr: 0, purrK: 0, busy: null, beat: 0, energy: 0, zT: 0, head: { headX: 0, headY: 0, headR: 1, paws: [[0, 0], [0, 0]] }
+};
+
+/* ---------- planted feet ----------
+   A paw on the ground stays exactly where it landed. It only moves by taking a step. */
+const HOME = [[.46, -.27], [.46, .27], [-.50, -.30], [-.50, .30]], KEYS = ['fl', 'fr', 'hl', 'hr'];
+const place = (x, z, h, f, r) => [x + f * Math.cos(h) - r * Math.sin(h), z + f * Math.sin(h) + r * Math.cos(h)];
+A.feet = HOME.map(() => ({ x: 0, z: 0, u: 0, sx: 0, sz: 0, k: 0, k0: 0, up: false, done: false }));
+function plantFeet() { A.feet.forEach((q, i) => { [q.x, q.z] = place(A.x, A.z, A.h, A.pose[KEYS[i] + 'f'], A.pose[KEYS[i] + 's']); q.u = 0; q.up = false; q.done = false; }); }
+function walkFeet(dt) {
+  const r = A.run, duty = dutyOf(r), off = gaitOffsets(r), vx = Math.cos(A.h) * A.sp, vz = Math.sin(A.h) * A.sp;
+  let far = 0, up = false;
+  A.feet.forEach((q, i) => { const n = place(A.x, A.z, A.h, ...HOME[i]); far = Math.max(far, Math.hypot(q.x - n[0], q.z - n[1])); up = up || q.up; });
+  let rate = A.sp / strideOf(r) + Math.min(Math.abs(A.w), 5) * .36;
+  if (up || far > .10) rate = Math.max(rate, 1.35);              // finish the step, then square up
+  if (A.hold > 0 && !up) rate = 0;
+  A.phase += rate * dt;
+  A.feet.forEach((q, i) => {
+    const ph = ((A.phase + off[i]) % 1 + 1) % 1, n = place(A.x, A.z, A.h, ...HOME[i]);
+    // Each step runs on its own progress from lift-off to landing, so changing speed mid-step can never make a paw jump.
+    const air = ph >= duty && rate > 0; if (!air) q.done = false;
+    if (air && !q.up && !q.done) {
+      if (Math.hypot(q.x - n[0], q.z - n[1]) < .05 && A.sp < .15 && Math.abs(A.w) < .3) return;
+      q.up = true; q.sx = q.x; q.sz = q.z; q.k = 0; q.k0 = (ph - duty) / (1 - duty);
+    }
+    if (q.up) {
+      const late = air ? ((ph - duty) / (1 - duty) - q.k0) / Math.max(1 - q.k0, .05) : 0;
+      q.k = Math.min(1, Math.min(Math.max(q.k + (air ? 0 : dt * 7), late), q.k + dt * 14));
+      const k = q.k, ahead = Math.min(((1 - k) * (1 - duty) + duty / 2) / Math.max(rate, .5), .55);
+      const [tx, tz] = place(A.x + vx * ahead, A.z + vz * ahead, A.h + clamp(A.w * ahead, -.7, .7), ...HOME[i]), e = smooth(k);
+      q.x = lerp(q.sx, tx, e); q.z = lerp(q.sz, tz, e);
+      q.u = Math.sin(Math.PI * k) * liftOf(r) * clamp(Math.hypot(tx - q.sx, tz - q.sz) / .3, .25, 1);
+      if (k >= 1) { q.up = false; q.done = true; q.u = 0; }
+    }
+  });
+  const c = Math.cos(A.h), n = Math.sin(A.h);
+  A.local = A.feet.map((q, i) => {
+    const [hx, hz] = place(A.x, A.z, A.h, ...HOME[i]), d = Math.hypot(q.x - hx, q.z - hz);
+    if (d > .85) { q.x = hx + (q.x - hx) * .85 / d; q.z = hz + (q.z - hz) * .85 / d; }   // legs never overstretch
+    const dx = q.x - A.x, dz = q.z - A.z; return [dx * c + dz * n, q.u, -dx * n + dz * c];
+  });
+}
+
+/* ---------- layout ---------- */
+function resize() {
+  const ox = W > 1 ? A.x * S / W : .5, oz = W > 1 ? A.z * S * SP / H : .6, yo = yarn ? [yarn.x * S / W, yarn.z * S * SP / H] : [.74, .72];
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(1, Math.round(innerWidth * dpr)); H = Math.max(1, Math.round(innerHeight * dpr)); S = clamp(Math.min(H, W * .8) * .058 * cfg.size, 18, 260);
+  for (const c of [bg, fg]) { c.width = W; c.height = H; }
+  Scene.layout(bg, W, H, S);
+  A.x = ox * W / S; A.z = oz * H / (S * SP); plantFeet(); yarn = Scene.newYarn(yo[0] * W / S, yo[1] * H / (S * SP));
+}
+const bounds = (m = 1) => ({ x0: 1.2 * m, x1: W / S - 1.2 * m, z0: 1.9 * m / SP, z1: (H / S - .5 * m) / SP });
+const inside = (x, z) => { const b = bounds(); return [clamp(x, b.x0, Math.max(b.x0, b.x1)), clamp(z, b.z0, Math.max(b.z0, b.z1))]; };
+
+/* ---------- states ---------- */
+const LASTS = { paw: .60, armsUp: 1.9, spin: 1.15, flop: 1.9, stretch: 1.8, yawn: 1.65 }, THEN = { spin: 'flop', yawn: 'sleep' };
+const EASE = { paw: .12, armsUp: .13, spin: .16, flop: .24, sleep: 1.15, stretch: .7, yawn: .3, dance: .5 };
+function setState(n, again) {
+  if (A.state === n && !again) return;
+  A.from = Object.assign({}, A.pose); A.bt = 0; A.bd = EASE[n] || (n === 'move' && A.state !== 'sleep' ? .38 : .55);
+  if (n === 'move') { A.hold = A.bd * .6; plantFeet(); A.amp = 0; }
+  if (n === 'paw' || n === 'armsUp' || n === 'spin') { A.sp = 0; A.w = 0; }
+  A.state = n; A.st = 0; A.landed = false;
+}
+const facing = d => FRONT + clamp(angDiff(A.h, FRONT), -d, d);      // the nearest direction that still shows its face
+function strike(side) { if ((A.state === 'paw' && A.st < .24) || A.state === 'spin' || A.state === 'flop') return; A.rest = 0; A.side = side; setState('paw', true); }
+function startle() { if (A.state === 'armsUp' && A.st < .5) return; A.rest = 0; setState('armsUp', true); A.spin = { from: A.h, by: angDiff(facing(.5), A.h), t: .38 }; }
+function dizzy() { if (A.state === 'spin' || A.state === 'flop') return; A.purr = 0; setState('spin'); A.spin = { from: A.h, by: angDiff(facing(.6), A.h) + TAU * 2, t: 1.15 }; }
+function busy(act, time) { A.busy = { act, time }; A.rest = 0; }      // used by the preview buttons
+
+const still = { still: true };
+function think(dt) {
+  if (LASTS[A.state]) { if (A.st < LASTS[A.state]) return still; setState(THEN[A.state] || 'move'); if (A.state !== 'move') return still; }
+  if (A.purr > 0) { A.purr -= dt; A.rest = 0; A.going = false; setState('move'); return { head: A.h + .75, speed: 0 }; }   // purrs and turns under your hand
+
+  // where to: the yarn while it is being played with, otherwise the mouse
+  const toy = cfg.yarn && (yarn.held || yarn.play > 0), goal = toy ? [yarn.x, yarn.z] : mouse.seen ? inside(mouse.x / S, mouse.y / (S * SP)) : [A.x, A.z];
+  const dx = goal[0] - A.x, dz = goal[1] - A.z, d = Math.hypot(dx, dz), stop = toy ? 1.15 : .14, start = toy ? 1.5 : A.state === 'sleep' ? 1.1 : A.state === 'move' ? .4 : .7;
+  if (d > start) { A.going = true; A.busy = null; } else if (d < stop) A.going = false;
+  if (A.going) { A.rest = 0; setState('move'); return { head: Math.atan2(dz, dx), speed: clamp((d - stop * .6) * 4.4, .6, 14 * cfg.speed) }; }
+
+  A.rest += dt;
+  if (toy) { // close enough: bat at it, left, right, left
+    const at = Math.atan2(dz, dx); A.bat -= dt; A.rest = 0;
+    if (Math.abs(angDiff(at, A.h)) < .35 && A.bat <= 0) { A.bat = rand(.35, .8); strike(-A.side || 1); return still; }
+    setState('move'); return { head: at, speed: 0 };
+  }
+  if (A.state === 'sleep') { if (A.busy && A.busy.act !== 'sleep') setState('stretch'); return still; }
+
+  const want = A.busy ? A.busy.act : cfg.music && A.energy > (A.state === 'dance' ? .13 : .28) ? 'dance' : 'sit';
+  if (A.busy && (A.busy.time -= dt) <= 0) A.busy = null;
+  if (A.state === 'move') { // settle: turn so we can see its face, then sit
+    if (A.rest < .30 && !A.busy) return { head: A.h, speed: 0 };
+    const f = facing(.75); if (Math.abs(angDiff(f, A.h)) > .14 || A.feet.some(q => q.up)) return { head: f, speed: 0 };
+    setState(want === 'dance' ? 'dance' : 'sit'); return still;
+  }
+  if (want === 'dance') setState('dance'); else if (A.state === 'dance') setState('sit');
+  if (A.state === 'sit' && A.st > (want === 'sleep' ? .7 : 8)) setState('yawn');
+  return still;
+}
+
+/* ---------- shaking the mouse ---------- */
+const shake = { dir: [0, 0], run: [0, 0], turns: [], calm: 0 };
+function feelShake(mx, my, dt) {
+  [mx, my].forEach((v, i) => {
+    if (Math.abs(v) < .5) return; const s = Math.sign(v);
+    if (s === shake.dir[i]) shake.run[i] += Math.abs(v); else { if (shake.run[i] > S * .45) shake.turns.push({ t: T, len: shake.run[i] }); shake.dir[i] = s; shake.run[i] = Math.abs(v); }
+  });
+  shake.calm -= dt; shake.turns = shake.turns.filter(q => T - q.t < .75);
+  if (yarn.held || shake.calm > 0 || shake.turns.length < 5) return;
+  const speed = shake.turns.reduce((n, q) => n + q.len, 0) / .75;
+  if (speed > S * 34 && shake.turns.length > 5) { shake.turns = []; shake.calm = 3.4; dizzy(); }
+  else if (A.state !== 'spin' && A.state !== 'flop') A.purr = .9;
+}
+
+/* ---------- update ---------- */
+function update(dt) {
+  T += dt; A.st += dt; A.hold = Math.max(0, A.hold - dt);
+  const mx = mouse.x - mouse.px, my = mouse.y - mouse.py; mouse.px = mouse.x; mouse.py = mouse.y; feelShake(mx, my, dt);
+  yarn.idle = mx || my ? 0 : (yarn.idle || 0) + dt; if (yarn.held && yarn.idle > 3) letGo();   // in case the release never reaches us
+  if (yarn.held) { const [x, z] = inside(mouse.x / S, mouse.y / (S * SP) + .5), k = 1 - Math.exp(-dt * 22), nx = lerp(yarn.x, x, k), nz = lerp(yarn.z, z, k); yarn.vx = lerp(yarn.vx, (nx - yarn.x) / dt, .3); yarn.vz = lerp(yarn.vz, (nz - yarn.z) / dt, .3); yarn.x = nx; yarn.z = nz; }
+  yarn.play = Math.max(0, yarn.play - dt); Scene.stepYarn(yarn, dt, bounds());
+
+  const go = think(dt), tgt = A.hold > 0 || go.still ? 0 : go.speed || 0, diff = go.head == null || A.hold > 0 ? 0 : angDiff(go.head, A.h);
+  A.w += (diff * 46 - A.w * 12) * dt; A.w = clamp(A.w, -7, 7); if (go.still) A.w *= Math.exp(-dt * 12);
+  if (!A.spin) A.h += A.w * dt;
+  else { const q = A.spin; q.s = Math.min(1, (q.s || 0) + dt / q.t); A.w = 0; A.h = q.from + q.by * (q.t > 1 ? 1 - Math.pow(1 - q.s, 2) * (1 + .6 * q.s) : smooth(q.s)); if (q.s >= 1) A.spin = null; }
+  A.sp += (tgt * clamp(1.25 * Math.cos(clamp(diff, -1.5, 1.5)), .08, 1) - A.sp) * (1 - Math.exp(-dt * (go.still ? 14 : 7)));
+  if (A.state === 'move') { A.x += Math.cos(A.h) * A.sp * dt; A.z += Math.sin(A.h) * A.sp * dt; [A.x, A.z] = inside(A.x, A.z); }
+  A.run += ((A.sp < 6 ? smooth((A.sp - 2.5) / 3) : 1 + smooth((A.sp - 6) / 7)) - A.run) * (1 - Math.exp(-dt * 9));
+  A.amp += (clamp(A.sp / .8 + Math.abs(A.w) * .22, 0, 1) - A.amp) * (1 - Math.exp(-dt * 11));
+  if (A.state === 'move') walkFeet(dt);
+  stepLag(A.lag, A.h, dt);
+
+  // the paw lands: flick marks, and a push if the yarn is there
+  if (A.state === 'paw' && !A.landed && A.st > .25) {
+    A.landed = true; const [fx, fz] = place(A.x, A.z, A.h, 1.08, A.side * .2); Scene.spawnHit(fx * S, fz * SP * S);
+    if (!yarn.held && Math.hypot(yarn.x - fx, yarn.z - fz) < 1.0) { const a = A.h + rand(-.5, .5), v = rand(6, 9.5); yarn.vx += Math.cos(a) * v; yarn.vz += Math.sin(a) * v; if (yarn.play > 0) yarn.play = Math.max(yarn.play, 1.6); }
+  }
+
+  // pose, eased from whatever it was doing before
+  let p = POSES[A.state](A.state === 'move' ? T : A.st, A);
+  if (A.from && A.bt < A.bd) { A.bt += dt; p = mixPose(A.from, p, clamp(A.bt / A.bd, 0, 1)); } else A.from = null;
+  A.pose = Object.assign({}, p);                                     // blends start from this clean pose, extras go on the copy
+
+  // resting pets glance around; the head moves on a soft spring
+  A.glanceT -= dt; if (A.glanceT < 0) { A.glanceT = rand(1.4, 3.8); A.glance = Math.random() < .4 ? 0 : rand(-.7, .7); }
+  let ly = A.state === 'sit' ? A.glance : 0, lp = A.state === 'sit' ? Math.abs(A.glance) * .12 : 0;
+  if (A.state === 'move') ly = clamp(diff * .45, -.6, .6);
+  A.lookVY += ((ly - A.lookY) * 70 - A.lookVY * 16) * dt; A.lookY += A.lookVY * dt; A.lookVP += ((lp - A.lookP) * 70 - A.lookVP * 16) * dt; A.lookP += A.lookVP * dt;
+  p.gx = clamp(A.lookY * 1.6, -1, 1); p.gy = clamp(A.lookP * 4, -1, 1);
+  p.hy += A.lookY; p.hp += A.lookP; p.hr -= A.w * .018;
+  A.purrK += ((A.purr > 0 ? 1 : 0) - A.purrK) * (1 - Math.exp(-dt * 7));
+  if (A.purrK > .01) Rig.addPurr(p, T, A.purrK);
+  if (A.purr > 0 && Math.random() < dt * 3.4) Scene.spawnHeart(A.head.headX, A.head.headY - S * .9);
+  A.blink -= dt; if (A.blink < -.15) A.blink = rand(1.8, 5.5);
+  if (A.blink < 0) p.eye *= Math.abs(A.blink + .075) / .075;
+  A.view = p;
+
+  if (A.state === 'sleep' && A.st > 1.2) { A.zT -= dt; if (A.zT <= 0) { A.zT = 1.5; Scene.spawnZ(A.head.headX + S * .8, A.head.headY - S * .8); } }
+  A.beat += dt * lerp(2.0, 2.5, clamp(A.energy, 0, 1));              // without music the dance keeps its own time
+  Scene.step(dt);
+}
+
+function draw() {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+  const pet = () => {
+    A.head = drawPanda(g, { pose: A.view || A.pose, heading: A.h, lag: A.lag, S, x: A.x * S, y: A.z * SP * S, bones: cfg.bones, t: T });
+    const k = A.state === 'flop' ? smooth(A.st / .3) * (1 - smooth((A.st - 1.5) / .35)) : 0; if (k > .02) Scene.drawStars(g, A.head.headX, A.head.headY - S * .85, T, k);
+  };
+  if (!cfg.yarn) pet(); else if (yarn.z < A.z) { Scene.drawYarn(g, yarn); pet(); } else { pet(); Scene.drawYarn(g, yarn); }
+  Scene.drawFx(g);
+}
+
+let last = 0, acc = 0, due = 0, shots = 0, since = 0;
+const meter = inWE ? null : document.getElementById('fps');
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min((now - last) / 1000, .1); last = now; if (paused || dt <= 0) return;
+  acc += dt;
+  if (cfg.fps) { const step = 1000 / cfg.fps; if (now < due - 1.5) return; due = Math.max(due + step, now - step); }
+  const n = Math.max(1, Math.ceil(acc * 240 - .05)); for (let i = 0; i < n; i++) update(acc / n);
+  acc = 0; draw(); shots++;
+  if (meter && now - since > 500) { meter.textContent = Math.round(shots * 1000 / (now - since)) + ' fps'; shots = 0; since = now; }
+}
+
+/* ---------- input ---------- */
+const onBar = e => e.target && e.target.closest && e.target.closest('#bar');
+addEventListener('mousemove', e => { mouse.x = e.clientX * dpr; mouse.y = e.clientY * dpr; if (!mouse.seen) { mouse.seen = true; mouse.px = mouse.x; mouse.py = mouse.y; } });
+let lastClick = -9;
+addEventListener('mousedown', e => {
+  if (onBar(e)) return; const x = e.clientX * dpr / S, z = e.clientY * dpr / S;
+  if (e.button === 0 && cfg.yarn && Math.hypot(x - yarn.x, z - (yarn.z * SP - yarn.r * .86)) < yarn.r * 1.5) { yarn.held = true; return; }
+  if (e.button === 1) e.preventDefault();
+  // Wallpaper Engine only passes on the left button: there, paws alternate and a double click uses both
+  const twice = T - lastClick < .32; lastClick = T;
+  strike(e.button === 1 || (inWE && twice) ? 0 : inWE ? (A.side < 0 ? 1 : -1) : e.button === 2 ? 1 : -1);
+});
+const letGo = () => { if (yarn.held) { yarn.held = false; const v = Math.hypot(yarn.vx, yarn.vz), k = v > 16 ? 16 / v : 1; yarn.vx *= k; yarn.vz *= k; yarn.play = 3.5; } };
+addEventListener('mouseup', letGo);
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('resize', resize);
+
+/* ---------- Wallpaper Engine ---------- */
+const toHex = v => '#' + v.split(' ').map(n => Math.round(clamp(+n, 0, 1) * 255).toString(16).padStart(2, '0')).join('');
+window.wallpaperPropertyListener = {
+  applyUserProperties(p) {
+    let again = false;
+    if (p.animal) Rig.setKind(p.animal.value);
+    if (p.petsize) { cfg.size = +p.petsize.value; again = true; }
+    if (p.petspeed) cfg.speed = +p.petspeed.value;
+    if (p.schemecolor) { Scene.ground = toHex(p.schemecolor.value); again = true; }
+    if (p.yarn) cfg.yarn = p.yarn.value;
+    if (p.dancetomusic) cfg.music = p.dancetomusic.value;
+    if (p.showbones) cfg.bones = p.showbones.value;
+    if (again) resize();
+  },
+  applyGeneralProperties(p) { if (p.fps) cfg.fps = p.fps; },
+  setPaused(v) { paused = v; }
+};
+let avg = 0;
+if (inWE) window.wallpaperRegisterAudioListener(a => {
+  let bass = 0, all = 0; for (let i = 0; i < 64; i++) { const v = Math.min(1, (a[i] + a[i + 64]) / 2); all += v; if (i < 8) bass += v; }
+  bass /= 8; all /= 64;
+  if (bass > avg * 1.35 && bass > .12) A.beat += .10;                // nudge the dance onto the beat
+  avg += (bass - avg) * .08; A.energy += (clamp(all * 3 + bass * .6, 0, 1) - A.energy) * .035;
+});
+
+/* ---------- preview buttons, hidden inside Wallpaper Engine ---------- */
+const bar = document.getElementById('bar');
+const ACTS = { left: () => strike(-1), right: () => strike(1), both: () => strike(0), purr: () => { A.purr = 2.6; }, dizzy, armsUp: startle, stretch: () => setState('stretch'), dance: () => busy('dance', 8), sleep: () => busy('sleep', 60) };
+const KEEP = 'pet-preview', saved = (() => { try { return JSON.parse(localStorage.getItem(KEEP)) || {}; } catch { return {}; } })();
+const keep = o => { Object.assign(saved, o); try { localStorage.setItem(KEEP, JSON.stringify(saved)); } catch { /* private window */ } };
+if (!inWE) {
+  const pick = k => { Rig.setKind(k); bar.querySelectorAll('[data-kind]').forEach(q => q.setAttribute('aria-pressed', q.dataset.do === k)); keep({ kind: k }); };
+  pick(saved.kind || 'cat');
+  for (const k in saved.tune || {}) Rig.tune(k, saved.tune[k]);
+  const lim = document.getElementById('limit'); if (saved.limit != null) lim.value = saved.limit; cfg.fps = +lim.value; lim.addEventListener('change', () => { cfg.fps = +lim.value; due = 0; keep({ limit: +lim.value }); });
+  for (const k of ['size', 'speed']) {
+    const r = document.getElementById(k), show = () => { cfg[k] = +r.value; r.nextElementSibling.textContent = Math.round(r.value * 100) + '%'; };
+    if (saved[k]) r.value = saved[k]; show(); r.addEventListener('input', () => { show(); keep({ [k]: +r.value }); if (k === 'size') resize(); });
+  }
+}
+if (inWE) bar.remove(); else bar.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const k = b.dataset.do;
+  if (k === 'bones') { cfg.bones = !cfg.bones; b.setAttribute('aria-pressed', cfg.bones); }
+  else if (b.hasAttribute('data-kind')) { Rig.setKind(k); bar.querySelectorAll('[data-kind]').forEach(q => q.setAttribute('aria-pressed', q === b)); keep({ kind: k }); }
+  else ACTS[k]();
+});
+
+resize(); requestAnimationFrame(t => { last = t; tick(t); });
+window.Panda = { A, cfg, mouse, setState, strike, dizzy, startle, busy, update, draw, get yarn() { return yarn; }, get S() { return S; }, pause(v) { paused = v; } };
+})();

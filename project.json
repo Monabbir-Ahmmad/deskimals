@@ -1,0 +1,78 @@
+{
+  "contentrating": "Everyone",
+  "description": "A small pet that follows your mouse, bats when you click, plays with yarn and naps when you stop.",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "schemecolor": {
+        "order": 0,
+        "text": "Background colour",
+        "type": "color",
+        "value": "0.92 0.92 0.92"
+      },
+      "animal": {
+        "order": 100,
+        "text": "Animal",
+        "type": "combo",
+        "options": [
+          {
+            "label": "Grey cat",
+            "value": "cat"
+          },
+          {
+            "label": "Red panda",
+            "value": "panda"
+          }
+        ],
+        "value": "cat"
+      },
+      "petsize": {
+        "order": 101,
+        "text": "Size",
+        "type": "slider",
+        "min": 0.5,
+        "max": 2,
+        "step": 0.1,
+        "fraction": true,
+        "precision": 2,
+        "value": 1
+      },
+      "petspeed": {
+        "order": 102,
+        "text": "Speed",
+        "type": "slider",
+        "min": 0.5,
+        "max": 2,
+        "step": 0.1,
+        "fraction": true,
+        "precision": 2,
+        "value": 1
+      },
+      "yarn": {
+        "order": 103,
+        "text": "Yarn ball",
+        "type": "bool",
+        "value": true
+      },
+      "dancetomusic": {
+        "order": 104,
+        "text": "Dance to music",
+        "type": "bool",
+        "value": true
+      },
+      "showbones": {
+        "order": 105,
+        "text": "Show bones",
+        "type": "bool",
+        "value": false
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Animal"
+  ],
+  "title": "Desk Pet (preview)",
+  "type": "web"
+}
