@@ -1,19 +1,23 @@
 # Deskimals
 
+**[Play with the live demo](https://monabbir-ahmmad.github.io/deskimals/)** or browse the [sprite sheet](https://monabbir-ahmmad.github.io/deskimals/sheet.html).
+
+<img src="cover.jpg" width="320" alt="A white, a grey and a black cat sitting together">
+
 Small animals that live on your desktop: an interactive wallpaper for Wallpaper Engine. They follow the mouse, swipe when you click, play with yarn, purr when you shake gently, get dizzy when you shake hard, and nap when you stop.
 
 **Animals so far:** grey cat, black cat, white cat, red panda. More are planned, such as birds and fish.
 
 The characters, drawings and code are original.
 
-## Try it
+## Run it yourself
+
+Open `index.html` in a browser. For development, a small local server also works:
 
     python -m http.server 5178 --bind 127.0.0.1
 
 - http://127.0.0.1:5178/ is the live preview, with size, speed and FPS controls.
 - http://127.0.0.1:5178/sheet.html is the sprite sheet: every animation, any direction, frame by frame, with fine-tune sliders.
-
-Opening `index.html` directly works too.
 
 ## Put it in Wallpaper Engine
 
@@ -45,3 +49,7 @@ With the preview server running (needs Node and Microsoft Edge):
 
     node dev/check.mjs stress
     node dev/check.mjs inspect
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
