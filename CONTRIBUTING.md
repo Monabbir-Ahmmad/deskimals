@@ -10,17 +10,21 @@ Open `index.html` in a browser. There is nothing to install or build. `sheet.htm
 
 | You want to change | Look in |
 |---|---|
-| Colours, proportions, skeleton, poses | `rig.js` |
-| How the body is drawn in 3D | `pet3d.js` |
-| Behaviour, mouse, music, settings | `main.js` |
-| Yarn, background, hearts, stars | `scene.js` |
+| Colours, proportions, skeleton, poses | `src/rig.js` |
+| How the body is drawn in 3D | `src/pet3d.js` |
+| Behaviour, mouse, music | `src/main.js` |
+| Yarn, background, hearts, stars | `src/scene.js` |
+| The sprite sheet page | `sheet.html` and `src/viewer.js` |
+| Wallpaper Engine settings and cover picture | `wallpaper/` |
+| Pictures in the README | `media/`, filmed by `dev/pictures.mjs` |
+| Checks, packaging and other tools | `dev/` |
 
 ## Add a new coat for the cat
 
-1. In `rig.js`, add a line next to `KINDS.black`, for example `KINDS.ginger = coat({ fur: '#e08a3c', ... })`.
+1. In `src/rig.js`, add a line next to `KINDS.black`, for example `KINDS.ginger = coat({ fur: '#e08a3c', ... })`.
 2. Add its name to `NAMES` just below.
 3. Add a button to `index.html` and `sheet.html`, next to the other animals.
-4. Add it to the `animal` options in `project.json`, so it appears in Wallpaper Engine.
+4. Add it to the `animal` options in `wallpaper/project.json`, so it appears in Wallpaper Engine.
 
 A new kind of animal, such as a bird or a fish, also needs its own body shape and moves. Open an issue first so we can plan it together.
 
