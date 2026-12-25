@@ -12,27 +12,27 @@ const rand = (a, b) => a + Math.random() * (b - a), FRONT = Math.PI / 2;
 let W = 1, H = 1, S = 60, dpr = 1, T = 0, paused = false, yarn = null, toyLook = null;
 const mouse = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, at: 0, t: -9, seen: false };   // seen = it is on this screen right now
 const A = {
-  x: 0, z: 0, h: FRONT, dir: FRONT, w: 0, sp: 0, phase: 0, run: 0, amp: 0, state: 'move', st: 0, from: null, bt: 1, bd: .4, hold: 0,
+  x: 0, z: 0, h: FRONT, dir: FRONT, w: 0, sp: 0, slide: 0, down: false, phase: 0, run: 0, amp: 0, state: 'move', st: 0, from: null, bt: 1, bd: .4, hold: 0,
   pose: Object.assign({}, STAND), lag: newLag(FRONT), lookY: 0, lookP: 0, lookVY: 0, lookVP: 0, glance: 0, glanceT: 2, blink: 2,
   going: false, rest: 0, side: -1, bat: 0, purr: 0, purrK: 0, busy: null, beat: 0, energy: 0, heard: -9, zT: 0, head: { headX: 0, headY: 0, headR: 1, paws: [[0, 0], [0, 0]] }
 };
 
 /* ---------- planted feet ----------
    A paw on the ground stays exactly where it landed. It only moves by taking a step. */
-const HOME = [[.46, -.27], [.46, .27], [-.50, -.30], [-.50, .30]], KEYS = ['fl', 'fr', 'hl', 'hr'];
+const PAWS = [[.46, -.27], [.46, .27], [-.50, -.30], [-.50, .30]], home = i => (Rig.core.K.home || PAWS)[i], KEYS = ['fl', 'fr', 'hl', 'hr'];
 const place = (x, z, h, f, r) => [x + f * Math.cos(h) - r * Math.sin(h), z + f * Math.sin(h) + r * Math.cos(h)];
-A.feet = HOME.map(() => ({ x: 0, z: 0, u: 0, sx: 0, sz: 0, k: 0, k0: 0, up: false, done: false }));
-function plantFeet() { A.feet.forEach((q, i) => { [q.x, q.z] = place(A.x, A.z, A.h, A.pose[KEYS[i] + 'f'], A.pose[KEYS[i] + 's']); q.u = 0; q.up = false; q.done = false; }); }
+A.feet = PAWS.map(() => ({ x: 0, z: 0, u: 0, sx: 0, sz: 0, k: 0, k0: 0, up: false, done: false }));
+function plantFeet() { A.feet.forEach((q, i) => { const k = KEYS[Rig.core.K.bird ? i % 2 + 2 : i]; [q.x, q.z] = place(A.x, A.z, A.h, A.pose[k + 'f'], A.pose[k + 's']); q.u = 0; q.up = false; q.done = false; }); }
 function walkFeet(dt) {
   const r = A.run, duty = dutyOf(r), off = gaitOffsets(r), vx = Math.cos(A.h) * A.sp, vz = Math.sin(A.h) * A.sp;
   let far = 0, up = false;
-  A.feet.forEach((q, i) => { const n = place(A.x, A.z, A.h, ...HOME[i]); far = Math.max(far, Math.hypot(q.x - n[0], q.z - n[1])); up = up || q.up; });
+  A.feet.forEach((q, i) => { const n = place(A.x, A.z, A.h, ...home(i)); far = Math.max(far, Math.hypot(q.x - n[0], q.z - n[1])); up = up || q.up; });
   let rate = A.sp / strideOf(r) + Math.min(Math.abs(A.w), 5) * .36;
   if (up || far > .10) rate = Math.max(rate, 1.35);              // finish the step, then square up
   if (A.hold > 0 && !up) rate = 0;
   A.phase += rate * dt;
   A.feet.forEach((q, i) => {
-    const ph = ((A.phase + off[i]) % 1 + 1) % 1, n = place(A.x, A.z, A.h, ...HOME[i]);
+    const ph = ((A.phase + off[i]) % 1 + 1) % 1, n = place(A.x, A.z, A.h, ...home(i));
     // Each step runs on its own progress from lift-off to landing, so changing speed mid-step can never make a paw jump.
     const air = ph >= duty && rate > 0; if (!air) q.done = false;
     if (air && !q.up && !q.done) {
@@ -43,7 +43,7 @@ function walkFeet(dt) {
       const late = air ? ((ph - duty) / (1 - duty) - q.k0) / Math.max(1 - q.k0, .05) : 0;
       q.k = Math.min(1, Math.min(Math.max(q.k + (air ? 0 : dt * 7), late), q.k + dt * 14));
       const k = q.k, ahead = Math.min(((1 - k) * (1 - duty) + duty / 2) / Math.max(rate, .5), .55);
-      const [tx, tz] = place(A.x + vx * ahead, A.z + vz * ahead, A.h + clamp(A.w * ahead, -.7, .7), ...HOME[i]), e = smooth(k);
+      const [tx, tz] = place(A.x + vx * ahead, A.z + vz * ahead, A.h + clamp(A.w * ahead, -.7, .7), ...home(i)), e = smooth(k);
       q.x = lerp(q.sx, tx, e); q.z = lerp(q.sz, tz, e);
       q.u = Math.sin(Math.PI * k) * liftOf(r) * clamp(Math.hypot(tx - q.sx, tz - q.sz) / .3, .25, 1);
       if (k >= 1) { q.up = false; q.done = true; q.u = 0; }
@@ -51,7 +51,7 @@ function walkFeet(dt) {
   });
   const c = Math.cos(A.h), n = Math.sin(A.h);
   A.local = A.feet.map((q, i) => {
-    const [hx, hz] = place(A.x, A.z, A.h, ...HOME[i]), d = Math.hypot(q.x - hx, q.z - hz);
+    const [hx, hz] = place(A.x, A.z, A.h, ...home(i)), d = Math.hypot(q.x - hx, q.z - hz);
     if (d > .85) { q.x = hx + (q.x - hx) * .85 / d; q.z = hz + (q.z - hz) * .85 / d; }   // legs never overstretch
     const dx = q.x - A.x, dz = q.z - A.z; return [dx * c + dz * n, q.u, -dx * n + dz * c];
   });
@@ -150,12 +150,14 @@ function update(dt) {
   if (A.sp > 0) { A.x += Math.cos(A.dir) * A.sp * dt; A.z += Math.sin(A.dir) * A.sp * dt; [A.x, A.z] = inside(A.x, A.z); }
   A.run += ((A.sp < 6 ? smooth((A.sp - 2.5) / 3) : 1 + smooth((A.sp - 6) / 7)) - A.run) * (1 - Math.exp(-dt * 9));
   A.amp += (clamp(A.sp / .8 + Math.abs(A.w) * .22, 0, 1) - A.amp) * (1 - Math.exp(-dt * 11));
+  const dive = Rig.core.K.dive;                                        // some animals drop onto their belly when they hurry: once decided, it takes its time
+  if (dive) { if (A.run > dive.above) A.down = true; else if (A.run < dive.below) A.down = false; A.slide = clamp(A.slide + (A.down ? dt : -dt) / dive.time, 0, 1); }
   if (A.state === 'move') walkFeet(dt);
   stepLag(A.lag, A.h, dt);
 
   // the paw lands: flick marks, and a push if the yarn is there
   if (A.state === 'paw' && !A.landed && A.st > .25) {
-    A.landed = true; const [fx, fz] = place(A.x, A.z, A.h, 1.08, A.side * .2); Scene.spawnHit(fx * S, fz * SP * S);
+    A.landed = true; const [fx, fz] = place(A.x, A.z, A.h, Rig.core.K.reach || 1.08, A.side * .2); Scene.spawnHit(fx * S, fz * SP * S);
     if (!yarn.held && Math.hypot(yarn.x - fx, yarn.z - fz) < 1.0) { const a = A.h + rand(-.5, .5), v = rand(6, 9.5); yarn.vx += Math.cos(a) * v; yarn.vz += Math.sin(a) * v; if (yarn.play > 0) yarn.play = Math.max(yarn.play, 1.6); }
   }
 

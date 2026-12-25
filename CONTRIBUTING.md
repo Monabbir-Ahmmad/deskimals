@@ -11,6 +11,7 @@ Open `index.html` in a browser. There is nothing to install or build. `sheet.htm
 | You want to change | Look in |
 |---|---|
 | Colours, proportions, skeleton, poses | `src/rig.js` |
+| The penguin: its body, colours and moves | `src/penguin.js` |
 | How the body is drawn in 3D | `src/pet3d.js` |
 | Behaviour, mouse, music | `src/main.js` |
 | Yarn, background, hearts, stars | `src/scene.js` |
@@ -26,7 +27,9 @@ Open `index.html` in a browser. There is nothing to install or build. `sheet.htm
 3. Add a button to `index.html` and `sheet.html`, next to the other animals.
 4. Add it to the `animal` options in `wallpaper/project.json`, so it appears in Wallpaper Engine.
 
-A new kind of animal, such as a bird or a fish, also needs its own body shape and moves. Open an issue first so we can plan it together.
+## Add a new kind of animal
+
+A new kind of animal, such as another bird or a fish, gets its own file with its body, colours and moves. `src/penguin.js` is a good example to start from. Add the file to `index.html`, `sheet.html` and the list in `dev/package.mjs`, then follow steps 3 and 4 above. Open an issue first so we can plan it together.
 
 ## Before you open a pull request
 

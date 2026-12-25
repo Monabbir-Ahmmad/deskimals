@@ -70,6 +70,10 @@
           {
             "label": "Red panda",
             "value": "panda"
+          },
+          {
+            "label": "Penguin",
+            "value": "penguin"
           }
         ],
         "value": "cat"
