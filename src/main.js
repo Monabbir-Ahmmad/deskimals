@@ -6,13 +6,13 @@ const { TAU, clamp, lerp, smooth, angDiff, SP, STAND, POSES, mixPose, strideOf, 
 const fg = document.getElementById('fg'), g = fg.getContext('2d'), toy = document.getElementById('toy'), tg = toy.getContext('2d');
 const PET = { l: 5, r: 5.4, t: 5, b: 2.6 }, TOY = { l: 2.7, r: 2.7, t: 1.9, b: 1.6 };            // how far each patch reaches, in units
 const inWE = typeof window.wallpaperRegisterAudioListener === 'function';
-const cfg = { size: 1, speed: 1, music: true, bones: false, yarn: true, calm: true, theme: 'dark', custom: '#ebebeb', rate: 'auto', fps: 0 };           // rate: auto, a number, or 'we' = Wallpaper Engine's own limit (fps)
+const cfg = { size: 1, speed: 1, music: true, bones: false, yarn: true, calm: true, theme: 'dark', custom: '#ebebeb', rate: 60 };                    // rate = pictures per second: 30, 60 or 90
 const rand = (a, b) => a + Math.random() * (b - a), FRONT = Math.PI / 2;
 
 let W = 1, H = 1, S = 60, dpr = 1, T = 0, paused = false, yarn = null, toyLook = null;
-const mouse = { x: 0, y: 0, px: 0, py: 0, t: -9, seen: false };
+const mouse = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, at: 0, t: -9, seen: false };   // seen = it is on this screen right now
 const A = {
-  x: 0, z: 0, h: FRONT, w: 0, sp: 0, phase: 0, run: 0, amp: 0, state: 'move', st: 0, from: null, bt: 1, bd: .4, hold: 0,
+  x: 0, z: 0, h: FRONT, dir: FRONT, w: 0, sp: 0, phase: 0, run: 0, amp: 0, state: 'move', st: 0, from: null, bt: 1, bd: .4, hold: 0,
   pose: Object.assign({}, STAND), lag: newLag(FRONT), lookY: 0, lookP: 0, lookVY: 0, lookVP: 0, glance: 0, glanceT: 2, blink: 2,
   going: false, rest: 0, side: -1, bat: 0, purr: 0, purrK: 0, busy: null, beat: 0, energy: 0, heard: -9, zT: 0, head: { headX: 0, headY: 0, headR: 1, paws: [[0, 0], [0, 0]] }
 };
@@ -73,11 +73,12 @@ const inside = (x, z) => { const b = bounds(); return [clamp(x, b.x0, Math.max(b
 /* ---------- states ---------- */
 const LASTS = { paw: .60, armsUp: 1.9, spin: 1.15, flop: 1.9, stretch: 1.8, yawn: 1.65 }, THEN = { spin: 'flop', yawn: 'sleep' };
 const EASE = { paw: .12, armsUp: .13, spin: .16, flop: .24, sleep: 1.15, stretch: .7, yawn: .3, dance: .5 };
+const RISE = { sit: .08, yawn: .08, dance: .08, stretch: .10, sleep: .20 }, SWING = .45; // extra time to get up from these, and the least time a tail takes to swing over
 function setState(n, again) {
   if (A.state === n && !again) return;
   A.from = Object.assign({}, A.pose); A.bt = 0; A.bd = EASE[n] || (n === 'move' && A.state !== 'sleep' ? .38 : .55);
   if (n === 'move') { A.hold = A.bd * .6; plantFeet(); A.amp = 0; }
-  if (n === 'paw' || n === 'armsUp' || n === 'spin') { A.sp = 0; A.w = 0; }
+  if (n === 'paw' || n === 'armsUp' || n === 'spin') A.bd += (RISE[A.state] || 0) + .14 * clamp(A.sp / 9, 0, 1);   // out of a run it brakes into the move, so the legs get longer to follow
   A.state = n; A.st = 0; A.landed = false;
 }
 const facing = d => FRONT + clamp(angDiff(A.h, FRONT), -d, d);      // the nearest direction that still shows its face
@@ -135,6 +136,7 @@ function feelShake(mx, my, dt) {
 function update(dt) {
   T += dt; A.st += dt; A.hold = Math.max(0, A.hold - dt);
   const mx = mouse.x - mouse.px, my = mouse.y - mouse.py; mouse.px = mouse.x; mouse.py = mouse.y; feelShake(mx, my, dt);
+  if (mouse.seen && slippedOut()) away();
   yarn.idle = mx || my ? 0 : (yarn.idle || 0) + dt; if (yarn.held && yarn.idle > 3) letGo();   // in case the release never reaches us
   if (yarn.held) { const [x, z] = inside(mouse.x / S, mouse.y / (S * SP) + .5), k = 1 - Math.exp(-dt * 22), nx = lerp(yarn.x, x, k), nz = lerp(yarn.z, z, k); yarn.vx = lerp(yarn.vx, (nx - yarn.x) / dt, .3); yarn.vz = lerp(yarn.vz, (nz - yarn.z) / dt, .3); yarn.x = nx; yarn.z = nz; }
   yarn.play = Math.max(0, yarn.play - dt); Scene.stepYarn(yarn, dt, bounds());
@@ -143,8 +145,9 @@ function update(dt) {
   A.w += (diff * 46 - A.w * 12) * dt; A.w = clamp(A.w, -7, 7); if (go.still) A.w *= Math.exp(-dt * 12);
   if (!A.spin) A.h += A.w * dt;
   else { const q = A.spin; q.s = Math.min(1, (q.s || 0) + dt / q.t); A.w = 0; A.h = q.from + q.by * (q.t > 1 ? 1 - Math.pow(1 - q.s, 2) * (1 + .6 * q.s) : smooth(q.s)); if (q.s >= 1) A.spin = null; }
-  A.sp += (tgt * clamp(1.25 * Math.cos(clamp(diff, -1.5, 1.5)), .08, 1) - A.sp) * (1 - Math.exp(-dt * (go.still ? 14 : 7)));
-  if (A.state === 'move') { A.x += Math.cos(A.h) * A.sp * dt; A.z += Math.sin(A.h) * A.sp * dt; [A.x, A.z] = inside(A.x, A.z); }
+  A.sp += (tgt * clamp(1.25 * Math.cos(clamp(diff, -1.5, 1.5)), .08, 1) - A.sp) * (1 - Math.exp(-dt * (go.still ? 18 : 7))); if (go.still && A.sp < .02) A.sp = 0;
+  if (A.state === 'move') A.dir = A.h;                                 // while braking it keeps sliding the way it ran, even if it spins
+  if (A.sp > 0) { A.x += Math.cos(A.dir) * A.sp * dt; A.z += Math.sin(A.dir) * A.sp * dt; [A.x, A.z] = inside(A.x, A.z); }
   A.run += ((A.sp < 6 ? smooth((A.sp - 2.5) / 3) : 1 + smooth((A.sp - 6) / 7)) - A.run) * (1 - Math.exp(-dt * 9));
   A.amp += (clamp(A.sp / .8 + Math.abs(A.w) * .22, 0, 1) - A.amp) * (1 - Math.exp(-dt * 11));
   if (A.state === 'move') walkFeet(dt);
@@ -158,7 +161,8 @@ function update(dt) {
 
   // pose, eased from whatever it was doing before
   let p = POSES[A.state](A.state === 'move' ? T : A.st, A);
-  if (A.from && A.bt < A.bd) { A.bt += dt; p = mixPose(A.from, p, clamp(A.bt / A.bd, 0, 1)); } else A.from = null;
+  const swing = Math.max(A.bd, SWING);
+  if (A.from && A.bt < swing) { A.bt += dt; p = mixPose(A.from, p, clamp(A.bt / A.bd, 0, 1), clamp(A.bt / swing, 0, 1)); } else A.from = null;
   A.pose = Object.assign({}, p);                                     // blends start from this clean pose, extras go on the copy
 
   // resting pets glance around; the head moves on a soft spring
@@ -206,7 +210,7 @@ function showFps(on) { // small counter in the corner, as a check inside Wallpap
 }
 // Pictures are shown on every 1st, 2nd, 3rd... refresh of the screen, never in between, so they are always evenly spaced.
 function every() {
-  const we = cfg.rate === 'we', want = we ? cfg.fps : cfg.rate === 'auto' ? (hz > 170 ? hz / 2 : 0) : +cfg.rate, rest = calm(), n = want ? Math.max(1, we ? Math.ceil(hz / want - .1) : Math.round(hz / want)) : 1;
+  const want = Math.min(+cfg.rate || 60, 90), rest = calm(), n = Math.max(1, Math.round(hz / want));
   return rest ? Math.max(n, Math.round(hz / rest)) : n;
 }
 // A resting pet hardly moves, so it needs fewer pictures: 60 a second sitting, 30 asleep. 0 = as many as possible.
@@ -234,7 +238,17 @@ function setPause(v) {
 
 /* ---------- input ---------- */
 const onBar = e => e.target && e.target.closest && e.target.closest('#bar');
-addEventListener('mousemove', e => { mouse.x = e.clientX * dpr; mouse.y = e.clientY * dpr; wake(); mouse.t = T; if (!mouse.seen) { mouse.seen = true; mouse.px = mouse.x; mouse.py = mouse.y; } });
+const outside = (x, y) => x < 0 || y < 0 || x >= innerWidth || y >= innerHeight;
+function away() { if (yarn.held || !mouse.seen) return; wake(); mouse.seen = false; }   // nothing to follow any more: stop where it is and settle down
+addEventListener('mousemove', e => {
+  if (outside(e.clientX, e.clientY) && !yarn.held) return away();
+  const x = e.clientX * dpr, y = e.clientY * dpr, ms = Math.max(1, e.timeStamp - mouse.at), k = Math.min(1, ms / 20); mouse.at = e.timeStamp;
+  if (mouse.seen) { mouse.vx += ((x - mouse.x) / ms - mouse.vx) * k; mouse.vy += ((y - mouse.y) / ms - mouse.vy) * k; } else { mouse.vx = mouse.vy = 0; mouse.px = x; mouse.py = y; }
+  mouse.x = x; mouse.y = y; wake(); mouse.t = T; mouse.seen = true;
+});
+document.documentElement.addEventListener('mouseleave', away);
+// Wallpaper Engine may simply go quiet when the mouse moves to another screen: then see whether it was on its way out
+const slippedOut = () => inWE && T - mouse.t > .15 && outside((mouse.x + mouse.vx * 60) / dpr, (mouse.y + mouse.vy * 60) / dpr);
 let lastClick = -9;
 addEventListener('mousedown', e => {
   wake(); if (onBar(e)) return; const x = e.clientX * dpr / S, z = e.clientY * dpr / S;
@@ -244,7 +258,7 @@ addEventListener('mousedown', e => {
   const twice = T - lastClick < .32; lastClick = T;
   strike(e.button === 1 || (inWE && twice) ? 0 : inWE ? (A.side < 0 ? 1 : -1) : e.button === 2 ? 1 : -1);
 });
-const letGo = () => { if (yarn.held) { yarn.held = false; const v = Math.hypot(yarn.vx, yarn.vz), k = v > 16 ? 16 / v : 1; yarn.vx *= k; yarn.vz *= k; yarn.play = 3.5; } };
+const letGo = () => { if (yarn.held) { yarn.held = false; if (outside(mouse.x / dpr, mouse.y / dpr)) away(); const v = Math.hypot(yarn.vx, yarn.vz), k = v > 16 ? 16 / v : 1; yarn.vx *= k; yarn.vz *= k; yarn.play = 3.5; } };
 addEventListener('mouseup', letGo);
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', resize);
@@ -267,7 +281,6 @@ window.wallpaperPropertyListener = {
     if (p.showbones) cfg.bones = p.showbones.value;
     if (again) resize();
   },
-  applyGeneralProperties(p) { if (p.fps) cfg.fps = p.fps; },
   setPaused: setPause
 };
 let avg = 0;

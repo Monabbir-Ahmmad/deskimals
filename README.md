@@ -46,12 +46,12 @@ You can pick a grey cat, a black cat, a white cat or a red panda. Birds and fish
 | Animal | Grey cat, black cat, white cat or red panda |
 | Background | Dark, light or your own colour |
 | Size and speed | From half to double |
-| Frame rate | Smooth by default, or a fixed rate from 30 to 144 |
+| Frame rate | 30, 60 or 90. It starts at 60 |
 | Yarn ball | Shows or hides the yarn |
 | Dance to music | Lets them dance to whatever is playing |
 | Save power while resting | Draws less often while they sit or sleep |
 
-Frame rate is separate from Wallpaper Engine's own limit. Frames always land on whole screen refreshes so the motion stays even, which means 60 becomes 72 on a 144 Hz screen.
+Frame rate is separate from Wallpaper Engine's own limit. Frames always land on whole screen refreshes so the motion stays even, so the real number can differ a little: on a 144 Hz screen, both 60 and 90 become 72.
 
 ## Run it from the code
 
