@@ -62,3 +62,7 @@ With the preview server running (needs Node and Microsoft Edge):
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE). You can use, change and share this, as long as you keep the copyright notice.
