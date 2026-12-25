@@ -6,7 +6,7 @@ const { TAU, clamp, lerp, smooth, angDiff, SP, STAND, POSES, mixPose, strideOf, 
 const fg = document.getElementById('fg'), g = fg.getContext('2d'), toy = document.getElementById('toy'), tg = toy.getContext('2d');
 const PET = { l: 5, r: 5.4, t: 5, b: 2.6 }, TOY = { l: 2.7, r: 2.7, t: 1.9, b: 1.6 };            // how far each patch reaches, in units
 const inWE = typeof window.wallpaperRegisterAudioListener === 'function';
-const cfg = { size: 1, speed: 1, music: true, bones: false, yarn: true, calm: true, theme: 'dark', custom: '#ebebeb', fps: 0 };
+const cfg = { size: 1, speed: 1, music: true, bones: false, yarn: true, calm: true, theme: 'dark', custom: '#ebebeb', rate: 'auto', fps: 0 };           // rate: auto, a number, or 'we' = Wallpaper Engine's own limit (fps)
 const rand = (a, b) => a + Math.random() * (b - a), FRONT = Math.PI / 2;
 
 let W = 1, H = 1, S = 60, dpr = 1, T = 0, paused = false, yarn = null, toyLook = null;
@@ -198,35 +198,43 @@ function draw() {
 }
 
 /* ---------- frame loop ---------- */
-let last = 0, acc = 0, due = 0, shots = 0, since = 0, raf = 0, nap = 0;
-const bar = document.getElementById('bar'), meter = bar && document.getElementById('fps');
+let last = 0, acc = 0, due = 0, shots = 0, since = 0, raf = 0, hz = 60, straight = false; const gaps = [];
+const bar = document.getElementById('bar'); let meter = bar && document.getElementById('fps');
+function showFps(on) { // small counter in the corner, as a check inside Wallpaper Engine
+  if (bar) return; if (!on) { if (meter) meter.remove(); meter = null; return; } if (meter) return;
+  meter = document.createElement('div'); meter.style.cssText = 'position:fixed;right:24px;top:24px;z-index:9;font:600 20px "Segoe UI",sans-serif;color:#fffaf0;background:#20242ecc;padding:6px 12px;border-radius:99px'; document.body.append(meter);
+}
+// Pictures are shown on every 1st, 2nd, 3rd... refresh of the screen, never in between, so they are always evenly spaced.
+function every() {
+  const we = cfg.rate === 'we', want = we ? cfg.fps : cfg.rate === 'auto' ? (hz > 170 ? hz / 2 : 0) : +cfg.rate, rest = calm(), n = want ? Math.max(1, we ? Math.ceil(hz / want - .1) : Math.round(hz / want)) : 1;
+  return rest ? Math.max(n, Math.round(hz / rest)) : n;
+}
 // A resting pet hardly moves, so it needs fewer pictures: 60 a second sitting, 30 asleep. 0 = as many as possible.
 function calm() {
   if (!cfg.calm || A.from || A.going || A.purrK > .01 || A.busy || yarn.held || yarn.play > 0 || Math.abs(yarn.vx) + Math.abs(yarn.vz) > .03 || Scene.hearts.length || Scene.hits.length || T - mouse.t < .4) return 0;
   return A.state === 'sleep' ? 30 : A.state === 'sit' ? 60 : 0;
 }
 function tick(now) {
-  raf = 0; const dt = (now - last) / 1000; last = now; if (dt > 0) acc = Math.min(acc + dt, .1);
-  const rest = calm(), lim = Math.min(cfg.fps || 1e3, rest || 1e3), step = lim < 1e3 ? 1000 / lim : 0;
-  if (acc > 0 && (!step || now >= due - 1.5)) {
-    due = step ? Math.max(due + step, now - step) : now;
-    const n = Math.max(1, Math.ceil(acc * 240 - .05)); for (let i = 0; i < n; i++) update(acc / n);
+  raf = 0; const gap = now - last; last = now; if (gap > 0) acc = Math.min(acc + gap / 1000, .1);
+  if (straight && gap > 2 && gap < 60) { gaps.push(gap); if (gaps.length > 40) gaps.shift(); if (gaps.length > 8) hz = 1000 / gaps.slice().sort((p, q) => p - q)[gaps.length >> 1]; }
+  const beat = 1000 / hz, n = every();
+  if (acc > 0 && now >= due - beat * .5) {
+    due = now + n * beat; const steps = Math.max(1, Math.ceil(acc * 240 - .05)); for (let i = 0; i < steps; i++) update(acc / steps);
     acc = 0; draw(); shots++;
     if (meter && now - since > 500) { meter.textContent = Math.round(shots * 1000 / (now - since)) + ' fps'; shots = 0; since = now; }
   }
-  // while resting, really sleep until the next picture is due instead of checking on every screen refresh
-  const gap = rest ? due + step - performance.now() : 0;
-  if (gap > 12) nap = setTimeout(() => { nap = 0; raf = requestAnimationFrame(tick); }, gap - 9); else raf = requestAnimationFrame(tick);
+  // Skipped refreshes cost next to nothing. (Timers would save a little more, but inside Wallpaper Engine they run late.)
+  straight = true; raf = requestAnimationFrame(tick);
 }
-function wake() { if (nap) { clearTimeout(nap); nap = 0; raf = requestAnimationFrame(tick); } }
+function wake() { if (calm()) due = 0; }                             // a resting pet reacts on the very next refresh; a moving one keeps its frame rate
 function setPause(v) {
-  paused = v; if (v) { cancelAnimationFrame(raf); clearTimeout(nap); raf = nap = 0; }
-  else if (!raf && !nap) { last = performance.now(); raf = requestAnimationFrame(tick); }
+  paused = v; if (v) { cancelAnimationFrame(raf); raf = 0; }
+  else if (!raf) { straight = false; due = 0; last = performance.now(); raf = requestAnimationFrame(tick); }
 }
 
 /* ---------- input ---------- */
 const onBar = e => e.target && e.target.closest && e.target.closest('#bar');
-addEventListener('mousemove', e => { mouse.x = e.clientX * dpr; mouse.y = e.clientY * dpr; mouse.t = T; wake(); if (!mouse.seen) { mouse.seen = true; mouse.px = mouse.x; mouse.py = mouse.y; } });
+addEventListener('mousemove', e => { mouse.x = e.clientX * dpr; mouse.y = e.clientY * dpr; wake(); mouse.t = T; if (!mouse.seen) { mouse.seen = true; mouse.px = mouse.x; mouse.py = mouse.y; } });
 let lastClick = -9;
 addEventListener('mousedown', e => {
   wake(); if (onBar(e)) return; const x = e.clientX * dpr / S, z = e.clientY * dpr / S;
@@ -253,6 +261,8 @@ window.wallpaperPropertyListener = {
     if (p.schemecolor) { cfg.custom = toHex(p.schemecolor.value); ground(); }
     if (p.yarn) cfg.yarn = p.yarn.value;
     if (p.calmrest) cfg.calm = p.calmrest.value;
+    if (p.framerate) cfg.rate = p.framerate.value;
+    if (p.showfps) showFps(p.showfps.value);
     if (p.dancetomusic) cfg.music = p.dancetomusic.value;
     if (p.showbones) cfg.bones = p.showbones.value;
     if (again) resize();
@@ -278,7 +288,7 @@ if (bar && !inWE) {
   const dark = document.getElementById('dark'), theme = t => { cfg.theme = t; ground(); dark.setAttribute('aria-pressed', t === 'dark'); keep({ theme: t }); };
   theme(saved.theme || 'dark'); dark.addEventListener('click', () => theme(cfg.theme === 'dark' ? 'light' : 'dark'));
   for (const k in saved.tune || {}) Rig.tune(k, saved.tune[k]);
-  const lim = document.getElementById('limit'); if (saved.limit != null) lim.value = saved.limit; cfg.fps = +lim.value; lim.addEventListener('change', () => { cfg.fps = +lim.value; due = 0; keep({ limit: +lim.value }); });
+  const lim = document.getElementById('limit'); if ([...lim.options].some(q => q.value === saved.rate)) lim.value = saved.rate; cfg.rate = lim.value; lim.addEventListener('change', () => { cfg.rate = lim.value; keep({ rate: lim.value }); });
   for (const k of ['size', 'speed']) {
     const r = document.getElementById(k), show = () => { cfg[k] = +r.value; r.nextElementSibling.textContent = Math.round(r.value * 100) + '%'; };
     if (saved[k]) r.value = saved[k]; show(); r.addEventListener('input', () => { show(); keep({ [k]: +r.value }); if (k === 'size') resize(); });
@@ -292,5 +302,5 @@ if (inWE || !bar) { if (bar) bar.remove(); } else bar.addEventListener('click', 
 });
 
 resize(); setPause(false);
-window.Panda = { A, cfg, mouse, setState, strike, dizzy, startle, busy, update, draw, get yarn() { return yarn; }, get S() { return S; }, pause: setPause };
+window.Panda = { A, cfg, mouse, setState, strike, dizzy, startle, busy, update, draw, get yarn() { return yarn; }, get S() { return S; }, pause: setPause, get hz() { return hz; } };
 })();

@@ -19,7 +19,11 @@ Opening `index.html` directly works too.
 
 This writes only what the wallpaper needs (about 110 KB) and refuses to touch a folder that holds something else. It then shows up in Wallpaper Engine as "Desk Pet".
 
-To stay light, it redraws only the patch around the pet, and slows to 60 pictures a second while sitting and 30 while asleep ("Save power while resting").
+To stay light, it redraws only the patch around the pet, and slows down while it rests ("Save power while resting").
+
+**Frame rate:** has its own setting, separate from Wallpaper Engine's limit. Pictures always land on whole screen refreshes so they are evenly spaced: on a 144 Hz screen, 60 becomes 72.
+
+**Two monitors:** choose one wallpaper per display. In the clone layout, Wallpaper Engine only passes on the mouse from one screen.
 
 ## Files
 

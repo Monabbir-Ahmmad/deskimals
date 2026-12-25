@@ -30,6 +30,42 @@
         "type": "color",
         "value": "0.92 0.92 0.92"
       },
+      "framerate": {
+        "order": 3,
+        "text": "Frame rate",
+        "type": "combo",
+        "options": [
+          {
+            "label": "Smooth (automatic)",
+            "value": "auto"
+          },
+          {
+            "label": "144",
+            "value": "144"
+          },
+          {
+            "label": "120",
+            "value": "120"
+          },
+          {
+            "label": "90",
+            "value": "90"
+          },
+          {
+            "label": "60",
+            "value": "60"
+          },
+          {
+            "label": "30",
+            "value": "30"
+          },
+          {
+            "label": "Use Wallpaper Engine's limit",
+            "value": "we"
+          }
+        ],
+        "value": "auto"
+      },
       "animal": {
         "order": 100,
         "text": "Animal",
@@ -97,6 +133,12 @@
       "showbones": {
         "order": 106,
         "text": "Show bones",
+        "type": "bool",
+        "value": false
+      },
+      "showfps": {
+        "order": 107,
+        "text": "Show FPS counter",
         "type": "bool",
         "value": false
       }
