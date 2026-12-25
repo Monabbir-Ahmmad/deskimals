@@ -1,0 +1,19 @@
+# Runs on every pull request. "check" must pass before anything can be merged into main.
+name: Check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Code has no syntax errors
+        run: |
+          set -e
+          for f in *.js dev/*.js dev/*.mjs; do echo "$f"; node --check "$f"; done
+      - name: Wallpaper Engine package builds
+        run: node dev/package.mjs dist/deskimals

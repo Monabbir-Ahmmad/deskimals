@@ -31,9 +31,20 @@ A new kind of animal, such as a bird or a fish, also needs its own body shape an
 - Run the checks if you can (Windows with Node and Microsoft Edge). Start `python -m http.server 5178 --bind 127.0.0.1`, then run `node dev/check.mjs stress`. It should report 0 jumps.
 - Only add drawings, sounds and code that you made yourself or are allowed to share.
 
+## How changes get in
+
+`main` only changes through pull requests:
+
+1. Fork the project, or make a branch if you have access.
+2. Open a pull request. An automatic check looks for code errors and makes sure the wallpaper still builds.
+3. One other person approves it, and all comments are resolved.
+4. It is merged as a single commit, and its branch is deleted.
+
+The live demo updates by itself a minute or so after a merge.
+
 ## Publishing a new version (maintainers)
 
-Once `main` is ready, push a version tag:
+Only the project owner can push version tags. Once `main` is ready:
 
     git tag v1.1.0
     git push origin v1.1.0
