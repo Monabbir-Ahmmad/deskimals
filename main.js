@@ -2,17 +2,19 @@
 (() => {
 'use strict';
 const { TAU, clamp, lerp, smooth, angDiff, SP, STAND, POSES, mixPose, strideOf, dutyOf, liftOf, gaitOffsets, newLag, stepLag, drawPanda } = Rig;
-const bg = document.getElementById('bg'), fg = document.getElementById('fg'), g = fg.getContext('2d');
+// Two small canvases that move around, so only the patch around the pet is redrawn, never the whole screen.
+const fg = document.getElementById('fg'), g = fg.getContext('2d'), toy = document.getElementById('toy'), tg = toy.getContext('2d');
+const PET = { l: 5, r: 5.4, t: 5, b: 2.6 }, TOY = { l: 2.7, r: 2.7, t: 1.9, b: 1.6 };            // how far each patch reaches, in units
 const inWE = typeof window.wallpaperRegisterAudioListener === 'function';
-const cfg = { size: 1, speed: 1, music: true, bones: false, yarn: true, fps: 0 };
+const cfg = { size: 1, speed: 1, music: true, bones: false, yarn: true, calm: true, fps: 0 };
 const rand = (a, b) => a + Math.random() * (b - a), FRONT = Math.PI / 2;
 
-let W = 1, H = 1, S = 60, dpr = 1, T = 0, paused = false, yarn = null;
-const mouse = { x: 0, y: 0, px: 0, py: 0, seen: false };
+let W = 1, H = 1, S = 60, dpr = 1, T = 0, paused = false, yarn = null, toyLook = null;
+const mouse = { x: 0, y: 0, px: 0, py: 0, t: -9, seen: false };
 const A = {
   x: 0, z: 0, h: FRONT, w: 0, sp: 0, phase: 0, run: 0, amp: 0, state: 'move', st: 0, from: null, bt: 1, bd: .4, hold: 0,
   pose: Object.assign({}, STAND), lag: newLag(FRONT), lookY: 0, lookP: 0, lookVY: 0, lookVP: 0, glance: 0, glanceT: 2, blink: 2,
-  going: false, rest: 0, side: -1, bat: 0, purr: 0, purrK: 0, busy: null, beat: 0, energy: 0, zT: 0, head: { headX: 0, headY: 0, headR: 1, paws: [[0, 0], [0, 0]] }
+  going: false, rest: 0, side: -1, bat: 0, purr: 0, purrK: 0, busy: null, beat: 0, energy: 0, heard: -9, zT: 0, head: { headX: 0, headY: 0, headR: 1, paws: [[0, 0], [0, 0]] }
 };
 
 /* ---------- planted feet ----------
@@ -60,8 +62,8 @@ function resize() {
   const ox = W > 1 ? A.x * S / W : .5, oz = W > 1 ? A.z * S * SP / H : .6, yo = yarn ? [yarn.x * S / W, yarn.z * S * SP / H] : [.74, .72];
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   W = Math.max(1, Math.round(innerWidth * dpr)); H = Math.max(1, Math.round(innerHeight * dpr)); S = clamp(Math.min(H, W * .8) * .058 * cfg.size, 18, 260);
-  for (const c of [bg, fg]) { c.width = W; c.height = H; }
-  Scene.layout(bg, W, H, S);
+  for (const [c, m] of [[fg, PET], [toy, TOY]]) { c.width = Math.ceil((m.l + m.r) * S); c.height = Math.ceil((m.t + m.b) * S); c.style.width = c.width / dpr + 'px'; c.style.height = c.height / dpr + 'px'; }
+  Scene.S = S; document.body.style.background = Scene.ground; toyLook = null;
   A.x = ox * W / S; A.z = oz * H / (S * SP); plantFeet(); yarn = Scene.newYarn(yo[0] * W / S, yo[1] * H / (S * SP));
 }
 const bounds = (m = 1) => ({ x0: 1.2 * m, x1: W / S - 1.2 * m, z0: 1.9 * m / SP, z1: (H / S - .5 * m) / SP });
@@ -173,38 +175,60 @@ function update(dt) {
   A.view = p;
 
   if (A.state === 'sleep' && A.st > 1.2) { A.zT -= dt; if (A.zT <= 0) { A.zT = 1.5; Scene.spawnZ(A.head.headX + S * .8, A.head.headY - S * .8); } }
+  if (T - A.heard > .6) A.energy *= Math.exp(-dt * 2.5);               // no sound arriving any more: calm down
   A.beat += dt * lerp(2.0, 2.5, clamp(A.energy, 0, 1));              // without music the dance keeps its own time
   Scene.step(dt);
 }
 
+// clear a patch, slide it to where it belongs, and let drawing code keep using screen positions
+function patch(c, q, m, x, y) {
+  const X = Math.round(x - m.l * S), Y = Math.round(y - m.t * S), at = `translate(${X / dpr}px, ${Y / dpr}px)`;
+  q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.translate(-X, -Y); if (c.at !== at) { c.at = at; c.style.transform = at; }
+}
 function draw() {
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
-  const pet = () => {
-    A.head = drawPanda(g, { pose: A.view || A.pose, heading: A.h, lag: A.lag, S, x: A.x * S, y: A.z * SP * S, bones: cfg.bones, t: T });
-    const k = A.state === 'flop' ? smooth(A.st / .3) * (1 - smooth((A.st - 1.5) / .35)) : 0; if (k > .02) Scene.drawStars(g, A.head.headX, A.head.headY - S * .85, T, k);
-  };
-  if (!cfg.yarn) pet(); else if (yarn.z < A.z) { Scene.drawYarn(g, yarn); pet(); } else { pet(); Scene.drawYarn(g, yarn); }
+  patch(fg, g, PET, A.x * S, A.z * SP * S);
+  A.head = drawPanda(g, { pose: A.view || A.pose, heading: A.h, lag: A.lag, S, x: A.x * S, y: A.z * SP * S, bones: cfg.bones, t: T }) || A.head;
+  const k = A.state === 'flop' ? smooth(A.st / .3) * (1 - smooth((A.st - 1.5) / .35)) : 0; if (k > .02) Scene.drawStars(g, A.head.headX, A.head.headY - S * .85, T, k);
   Scene.drawFx(g);
+  // the yarn is only redrawn when it has moved
+  const look = cfg.yarn ? yarn.tail.reduce((n, q, i) => n + (q[0] * 3.1 + q[1] * 7.7) * (i + 1), yarn.x * 11.3 + yarn.z * 17.9 + yarn.a * 5.3).toFixed(3) : 'off';
+  if (look !== toyLook) { toyLook = look; toy.hidden = !cfg.yarn; if (cfg.yarn) { patch(toy, tg, TOY, yarn.x * S, yarn.z * SP * S); Scene.drawYarn(tg, yarn); } }
+  const z = yarn.z < A.z ? 0 : 2; if (toy.z !== z) { toy.z = z; toy.style.zIndex = z; }
 }
 
-let last = 0, acc = 0, due = 0, shots = 0, since = 0;
-const meter = inWE ? null : document.getElementById('fps');
+/* ---------- frame loop ---------- */
+let last = 0, acc = 0, due = 0, shots = 0, since = 0, raf = 0, nap = 0;
+const bar = document.getElementById('bar'), meter = bar && document.getElementById('fps');
+// A resting pet hardly moves, so it needs fewer pictures: 60 a second sitting, 30 asleep. 0 = as many as possible.
+function calm() {
+  if (!cfg.calm || A.from || A.going || A.purrK > .01 || A.busy || yarn.held || yarn.play > 0 || Math.abs(yarn.vx) + Math.abs(yarn.vz) > .03 || Scene.hearts.length || Scene.hits.length || T - mouse.t < .4) return 0;
+  return A.state === 'sleep' ? 30 : A.state === 'sit' ? 60 : 0;
+}
 function tick(now) {
-  requestAnimationFrame(tick);
-  const dt = Math.min((now - last) / 1000, .1); last = now; if (paused || dt <= 0) return;
-  acc += dt;
-  if (cfg.fps) { const step = 1000 / cfg.fps; if (now < due - 1.5) return; due = Math.max(due + step, now - step); }
-  const n = Math.max(1, Math.ceil(acc * 240 - .05)); for (let i = 0; i < n; i++) update(acc / n);
-  acc = 0; draw(); shots++;
-  if (meter && now - since > 500) { meter.textContent = Math.round(shots * 1000 / (now - since)) + ' fps'; shots = 0; since = now; }
+  raf = 0; const dt = (now - last) / 1000; last = now; if (dt > 0) acc = Math.min(acc + dt, .1);
+  const rest = calm(), lim = Math.min(cfg.fps || 1e3, rest || 1e3), step = lim < 1e3 ? 1000 / lim : 0;
+  if (acc > 0 && (!step || now >= due - 1.5)) {
+    due = step ? Math.max(due + step, now - step) : now;
+    const n = Math.max(1, Math.ceil(acc * 240 - .05)); for (let i = 0; i < n; i++) update(acc / n);
+    acc = 0; draw(); shots++;
+    if (meter && now - since > 500) { meter.textContent = Math.round(shots * 1000 / (now - since)) + ' fps'; shots = 0; since = now; }
+  }
+  // while resting, really sleep until the next picture is due instead of checking on every screen refresh
+  const gap = rest ? due + step - performance.now() : 0;
+  if (gap > 12) nap = setTimeout(() => { nap = 0; raf = requestAnimationFrame(tick); }, gap - 9); else raf = requestAnimationFrame(tick);
+}
+function wake() { if (nap) { clearTimeout(nap); nap = 0; raf = requestAnimationFrame(tick); } }
+function setPause(v) {
+  paused = v; if (v) { cancelAnimationFrame(raf); clearTimeout(nap); raf = nap = 0; }
+  else if (!raf && !nap) { last = performance.now(); raf = requestAnimationFrame(tick); }
 }
 
 /* ---------- input ---------- */
 const onBar = e => e.target && e.target.closest && e.target.closest('#bar');
-addEventListener('mousemove', e => { mouse.x = e.clientX * dpr; mouse.y = e.clientY * dpr; if (!mouse.seen) { mouse.seen = true; mouse.px = mouse.x; mouse.py = mouse.y; } });
+addEventListener('mousemove', e => { mouse.x = e.clientX * dpr; mouse.y = e.clientY * dpr; mouse.t = T; wake(); if (!mouse.seen) { mouse.seen = true; mouse.px = mouse.x; mouse.py = mouse.y; } });
 let lastClick = -9;
 addEventListener('mousedown', e => {
-  if (onBar(e)) return; const x = e.clientX * dpr / S, z = e.clientY * dpr / S;
+  wake(); if (onBar(e)) return; const x = e.clientX * dpr / S, z = e.clientY * dpr / S;
   if (e.button === 0 && cfg.yarn && Math.hypot(x - yarn.x, z - (yarn.z * SP - yarn.r * .86)) < yarn.r * 1.5) { yarn.held = true; return; }
   if (e.button === 1) e.preventDefault();
   // Wallpaper Engine only passes on the left button: there, paws alternate and a double click uses both
@@ -226,27 +250,27 @@ window.wallpaperPropertyListener = {
     if (p.petspeed) cfg.speed = +p.petspeed.value;
     if (p.schemecolor) { Scene.ground = toHex(p.schemecolor.value); again = true; }
     if (p.yarn) cfg.yarn = p.yarn.value;
+    if (p.calmrest) cfg.calm = p.calmrest.value;
     if (p.dancetomusic) cfg.music = p.dancetomusic.value;
     if (p.showbones) cfg.bones = p.showbones.value;
     if (again) resize();
   },
   applyGeneralProperties(p) { if (p.fps) cfg.fps = p.fps; },
-  setPaused(v) { paused = v; }
+  setPaused: setPause
 };
 let avg = 0;
 if (inWE) window.wallpaperRegisterAudioListener(a => {
   let bass = 0, all = 0; for (let i = 0; i < 64; i++) { const v = Math.min(1, (a[i] + a[i + 64]) / 2); all += v; if (i < 8) bass += v; }
-  bass /= 8; all /= 64;
+  bass /= 8; all /= 64; A.heard = T;
   if (bass > avg * 1.35 && bass > .12) A.beat += .10;                // nudge the dance onto the beat
   avg += (bass - avg) * .08; A.energy += (clamp(all * 3 + bass * .6, 0, 1) - A.energy) * .035;
 });
 
 /* ---------- preview buttons, hidden inside Wallpaper Engine ---------- */
-const bar = document.getElementById('bar');
 const ACTS = { left: () => strike(-1), right: () => strike(1), both: () => strike(0), purr: () => { A.purr = 2.6; }, dizzy, armsUp: startle, stretch: () => setState('stretch'), dance: () => busy('dance', 8), sleep: () => busy('sleep', 60) };
 const KEEP = 'pet-preview', saved = (() => { try { return JSON.parse(localStorage.getItem(KEEP)) || {}; } catch { return {}; } })();
 const keep = o => { Object.assign(saved, o); try { localStorage.setItem(KEEP, JSON.stringify(saved)); } catch { /* private window */ } };
-if (!inWE) {
+if (bar && !inWE) {
   const pick = k => { Rig.setKind(k); bar.querySelectorAll('[data-kind]').forEach(q => q.setAttribute('aria-pressed', q.dataset.do === k)); keep({ kind: k }); };
   pick(saved.kind || 'cat');
   for (const k in saved.tune || {}) Rig.tune(k, saved.tune[k]);
@@ -256,13 +280,13 @@ if (!inWE) {
     if (saved[k]) r.value = saved[k]; show(); r.addEventListener('input', () => { show(); keep({ [k]: +r.value }); if (k === 'size') resize(); });
   }
 }
-if (inWE) bar.remove(); else bar.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return; const k = b.dataset.do;
+if (inWE || !bar) { if (bar) bar.remove(); } else bar.addEventListener('click', e => {
+  wake(); const b = e.target.closest('button'); if (!b) return; const k = b.dataset.do;
   if (k === 'bones') { cfg.bones = !cfg.bones; b.setAttribute('aria-pressed', cfg.bones); }
   else if (b.hasAttribute('data-kind')) { Rig.setKind(k); bar.querySelectorAll('[data-kind]').forEach(q => q.setAttribute('aria-pressed', q === b)); keep({ kind: k }); }
   else ACTS[k]();
 });
 
-resize(); requestAnimationFrame(t => { last = t; tick(t); });
-window.Panda = { A, cfg, mouse, setState, strike, dizzy, startle, busy, update, draw, get yarn() { return yarn; }, get S() { return S; }, pause(v) { paused = v; } };
+resize(); setPause(false);
+window.Panda = { A, cfg, mouse, setState, strike, dizzy, startle, busy, update, draw, get yarn() { return yarn; }, get S() { return S; }, pause: setPause };
 })();

@@ -154,24 +154,28 @@ void main() {
 }`;
 
 /* ---- graphics card setup ---- */
-let gl = null, cv = null, prog = null, U = {}, failed = false;
-function setup() {
-  const began = performance.now();
-  cv = document.createElement('canvas'); cv.width = cv.height = 512;
+// Building the drawing program can take a second the first time, so it happens in the background and nothing freezes.
+let gl = null, cv = null, prog = null, par = null, parts = [], U = {}, stage = 'off', failed = false, began = 0;
+function start() {
+  began = performance.now(); cv = document.createElement('canvas'); cv.width = cv.height = 512;
   gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }); if (!gl) throw new Error('WebGL2 is not available');
-  const part = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-  prog = gl.createProgram(); gl.attachShader(prog, part(gl.VERTEX_SHADER, '#version 300 es\nvoid main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); gl_Position = vec4(p, 0., 1.); }')); gl.attachShader(prog, part(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  par = gl.getExtension('KHR_parallel_shader_compile'); prog = gl.createProgram();
+  parts = [[gl.VERTEX_SHADER, '#version 300 es\nvoid main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); gl_Position = vec4(p, 0., 1.); }'], [gl.FRAGMENT_SHADER, FRAG]].map(([type, src]) => { const q = gl.createShader(type); gl.shaderSource(q, src); gl.compileShader(q); gl.attachShader(prog, q); return q; });
+  gl.linkProgram(prog); stage = 'building'; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); stage = 'off'; });
+}
+function ready() {
+  if (stage === 'ready') return true; if (stage === 'off') start();
+  if (par && !gl.getProgramParameter(prog, par.COMPLETION_STATUS_KHR)) return false;
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(parts.map(q => gl.getShaderInfoLog(q)).join('') || gl.getProgramInfoLog(prog) || 'could not build');
   gl.useProgram(prog); gl.bindVertexArray(gl.createVertexArray()); U = {}; const n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const u = gl.getActiveUniform(prog, i).name.replace('[0]', ''); U[u] = gl.getUniformLocation(prog, u); }
-  Rig.setupMs = Math.round(performance.now() - began);
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; });
+  stage = 'ready'; Rig.setupMs = Math.round(performance.now() - began); return true;
 }
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), v3 = (n, v) => gl.uniform3f(U[n], v[0], v[1], v[2]);
 const unit = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const fa = new Float32Array(NP * 4), fb = new Float32Array(NP * 4), fk = new Float32Array(NP), PAINT = ['Fur:fur', 'Deep:furDeep', 'Mark:mark', 'Paw:dark', 'Cream:cream', 'Tan:tan', 'Eye:eye', 'Iris:iris', 'Mouth:mouth', 'Tongue:tongue', 'Pad:pad', 'Nose:nose', 'Belly:belly', 'Out:outline'].map(q => q.split(':'));
 
 function draw3d(out, o) {
-  if (!gl) setup();
+  if (!ready()) return null;                                           // still being built: draw nothing yet
   const K = Rig.core.K, p = o.pose, S = o.S, H = o.heading, ch = Math.cos(H), sh = Math.sin(H), L = (f, u, r) => [f * ch - r * sh, u + p.lift, f * sh + r * ch];
   fa.fill(0); fb.fill(0); fk.fill(.1); const world = [], bones = [];
   const put = (i, a, ra, b, rb, k = .12) => { const q = cam(a), w = cam(b); if (Math.hypot(q[0] - w[0], q[1] - w[1], q[2] - w[2]) < Math.abs(ra - rb) + .012) w[1] += Math.abs(ra - rb) + .012; fa.set([...q, ra], i * 4); fb.set([...w, rb], i * 4); fk[i] = k; world.push([a, ra], [b, rb]); };
@@ -245,6 +249,8 @@ function draw3d(out, o) {
   const hs = spot(head); return { headX: hs[0], headY: hs[1], headR: S };
 }
 
-Rig.drawPanda = (out, o) => { if (!failed && !Rig.flat2d) try { return draw3d(out, o); } catch (e) { failed = true; Rig.error3d = String(e.message || e); console.error('3D drawing is off: ' + Rig.error3d); } return draw2d(out, o); };
-Rig.is3d = () => !failed && !Rig.flat2d;
+const give = e => { failed = true; Rig.error3d = String(e.message || e); console.error('3D drawing is off: ' + Rig.error3d); };
+Rig.drawPanda = (out, o) => { if (!failed && !Rig.flat2d) try { return draw3d(out, o); } catch (e) { give(e); } return draw2d(out, o); };
+Rig.is3d = () => stage === 'ready' && !failed && !Rig.flat2d;
+Rig.ready = new Promise(done => { const look = () => { try { if (ready()) return done(); } catch (e) { give(e); return done(); } setTimeout(look, 30); }; look(); });
 })();

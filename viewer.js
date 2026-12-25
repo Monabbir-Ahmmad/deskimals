@@ -104,5 +104,6 @@ function tick(now) {
 }
 V.flags.forEach(q => { if (q.t == null) q.t = (q.frame - 1) / 16 * CLIPS[q.clip].dur; });   // marks from the older 16-frame sheet
 Rig.setKind(saved.kind || 'cat'); listFlags(); sync(); addEventListener('resize', allStale); requestAnimationFrame(t => { last = t; tick(t); });
+Rig.ready.then(allStale);
 window.Viewer = { V, CLIPS, turn, pick, draw };
 })();

@@ -5,10 +5,6 @@ const { TAU, lerp, clamp, SP } = Rig;
 
 const Scene = { W: 0, H: 0, S: 60, ground: '#ebebeb', hearts: [], zs: [], hits: [] };
 
-Scene.layout = function (bg, W, H, S) {
-  Object.assign(Scene, { W, H, S });
-  const g = bg.getContext('2d'); g.fillStyle = Scene.ground; g.fillRect(0, 0, W, H);
-};
 Scene.step = function (dt) {
   const S = Scene.S;
   for (const h of Scene.hearts) { h.t += dt; h.y -= S * .75 * dt; }

@@ -1,0 +1,26 @@
+// Builds the folder Wallpaper Engine needs: only the pet, without the preview buttons, sprite sheet or checks.
+//   node dev/package.mjs                      writes to dist/
+//   node dev/package.mjs "<some folder>"      writes there instead (the folder must be new, or an earlier package of this pet)
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { execFileSync } from 'node:child_process';
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), out = path.resolve(process.argv[2] || path.join(root, 'dist'));
+const FILES = ['project.json', 'rig.js', 'pet3d.js', 'scene.js', 'main.js'], project = JSON.parse(fs.readFileSync(path.join(root, 'project.json'), 'utf8'));
+
+// never write into a folder that holds something else
+if (fs.existsSync(out) && fs.readdirSync(out).length) {
+  let same = false; try { same = JSON.parse(fs.readFileSync(path.join(out, 'project.json'), 'utf8')).title === project.title; } catch { /* not a package of ours */ }
+  if (!same) { console.error(`Stopped: ${out} already holds something else.`); process.exit(1); }
+}
+fs.mkdirSync(out, { recursive: true });
+for (const f of FILES) fs.copyFileSync(path.join(root, f), path.join(out, f));
+
+const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/\r\n/g, '\n'), cut = page.replace(/ *\/\* preview only \*\/[^]*?\/\* end preview only \*\/\n/, '').replace(/<!-- preview only -->[^]*?<!-- end preview only -->\n/, '').replace(/<title>.*?<\/title>/, `<title>${project.title}</title>`);
+if (cut.includes('id="bar"') || !cut.includes('main.js')) { console.error('Stopped: index.html does not look as expected.'); process.exit(1); }
+fs.writeFileSync(path.join(out, 'index.html'), cut);
+
+// cover picture, drawn by the pet itself
+const cover = `const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#ebebeb'; g.fillRect(0, 0, 512, 512); Rig.setKind('cat'); Rig.tune('cat');
+  const h = 1.42; Rig.drawPanda(g, { pose: Object.assign({}, Rig.STAND, Rig.POSES.sit(.5)), heading: h, lag: Rig.newLag(h), S: 158, x: 292, y: 420, t: 0 }); window.__shot = c; return Rig.is3d();`;
+execFileSync(process.execPath, [path.join(root, 'dev', 'run.mjs'), new URL('file:///' + path.join(root, 'sheet.html').replace(/\\/g, '/')).href, cover, path.join(out, 'preview.jpg')], { stdio: 'inherit' });
+
+const list = fs.readdirSync(out).map(f => [f, fs.statSync(path.join(out, f)).size]);
+console.log(out); for (const [f, n] of list) console.log(`  ${f.padEnd(14)} ${(n / 1024).toFixed(1)} KB`); console.log(`  total ${(list.reduce((n, q) => n + q[1], 0) / 1024).toFixed(0)} KB`);

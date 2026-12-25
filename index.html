@@ -6,8 +6,10 @@
 <title>Pet wallpaper preview</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #ebebeb; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
-  #bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; width: max-content; max-width: calc(100% - 24px); font: 600 13px/1 "Segoe UI", system-ui, sans-serif; color: #20242e; }
+  canvas { position: fixed; left: 0; top: 0; will-change: transform; pointer-events: none; }
+  #fg { z-index: 1; }
+  /* preview only */
+  #bar { z-index: 5; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; width: max-content; max-width: calc(100% - 24px); font: 600 13px/1 "Segoe UI", system-ui, sans-serif; color: #20242e; }
   #bar div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
   #bar button, #bar a, #bar label { font: inherit; color: inherit; background: #fffaf0; border: 0; border-radius: 99px; padding: 10px 14px; text-decoration: none; }
   #bar button, #bar a { cursor: pointer; }
@@ -18,11 +20,13 @@
   #bar select { font: inherit; color: inherit; background: #ebebeb; border: 0; border-radius: 99px; padding: 5px 8px; }
   #bar input { width: 130px; accent-color: #e8736a; }
   #bar output { min-width: 6ch; text-align: right; font-variant-numeric: tabular-nums; }
+  /* end preview only */
 </style>
 </head>
 <body>
-<canvas id="bg"></canvas>
+<canvas id="toy"></canvas>
 <canvas id="fg"></canvas>
+<!-- preview only -->
 <div id="bar">
   <div>
     <button data-do="cat" data-kind aria-pressed="true">Grey cat</button>
@@ -45,6 +49,7 @@
     <button data-do="bones" aria-pressed="false">Bones</button>
   </div>
 </div>
+<!-- end preview only -->
 <script src="rig.js"></script>
 <script src="pet3d.js"></script>
 <script src="scene.js"></script>

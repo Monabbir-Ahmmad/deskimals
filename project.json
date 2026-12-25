@@ -60,8 +60,14 @@
         "type": "bool",
         "value": true
       },
-      "showbones": {
+      "calmrest": {
         "order": 105,
+        "text": "Save power while resting",
+        "type": "bool",
+        "value": true
+      },
+      "showbones": {
+        "order": 106,
         "text": "Show bones",
         "type": "bool",
         "value": false
@@ -73,6 +79,6 @@
   "tags": [
     "Animal"
   ],
-  "title": "Desk Pet (preview)",
+  "title": "Desk Pet",
   "type": "web"
 }

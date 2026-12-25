@@ -9,8 +9,8 @@ ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { pend[d.id](d); d
 const run = async e => { const r = await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); if (r.error || r.result.exceptionDetails) throw new Error(JSON.stringify(r.error || r.result.exceptionDetails).slice(0, 600)); return r.result.result.value; };
 try {
   await send('Page.enable'); await send('Page.navigate', { url: page });
-  let ready = false; for (let i = 0; i < 100 && !ready; i++) { await wait(200); if (i && i % 25 === 0) await send('Page.navigate', { url: page }); try { ready = await run('document.readyState === "complete" && !!window.Rig && (!!window.Viewer || !!window.Panda)'); } catch { /* still loading */ } } if (!ready) throw new Error('page never became ready');
+  let ready = false; for (let i = 0; i < 100 && !ready; i++) { await wait(200); if (i && i % 25 === 0) await send('Page.navigate', { url: page }); try { ready = await run('document.readyState === "complete" && !!window.Rig && (!!window.Viewer || !!window.Panda) && (Rig.is3d() || !!Rig.error3d)'); } catch { /* still loading */ } } if (!ready) throw new Error('page never became ready');
   await wait(300);
   console.log(JSON.stringify(await run(`(async()=>{${expr}})()`), null, 1));
-  if (pic) { const u = await run('window.__shot ? window.__shot.toDataURL("image/png") : ""'); if (u) fs.writeFileSync(pic, Buffer.from(u.split(',')[1], 'base64')); }
+  if (pic) { const u = await run(`window.__shot ? window.__shot.toDataURL("image/${/jpe?g$/.test(pic) ? 'jpeg' : 'png'}", .92) : ""`); if (u) fs.writeFileSync(pic, Buffer.from(u.split(',')[1], 'base64')); }
 } catch (e) { console.error(String(e)); process.exitCode = 1; } finally { try { await Promise.race([send('Browser.close'), wait(1500)]); } catch { /* closed */ } edge.kill(); await wait(400); try { fs.rmSync(prof, { recursive: true, force: true }); } catch { /* in use */ } }

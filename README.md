@@ -11,7 +11,15 @@ The characters, drawings and code are original.
 - http://127.0.0.1:5178/ is the live preview, with size, speed and FPS controls.
 - http://127.0.0.1:5178/sheet.html is the sprite sheet: every animation, any direction, frame by frame, with fine-tune sliders.
 
-Not yet packaged or tested inside Wallpaper Engine.
+Opening `index.html` directly works too.
+
+## Put it in Wallpaper Engine
+
+    node dev/package.mjs "<Wallpaper Engine folder>/projects/myprojects/desk_pet"
+
+This writes only what the wallpaper needs (about 110 KB) and refuses to touch a folder that holds something else. It then shows up in Wallpaper Engine as "Desk Pet".
+
+To stay light, it redraws only the patch around the pet, and slows to 60 pictures a second while sitting and 30 while asleep ("Save power while resting").
 
 ## Files
 
