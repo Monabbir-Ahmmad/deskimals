@@ -49,4 +49,4 @@ Only the project owner can push version tags. Once `main` is ready:
     git tag v1.1.0
     git push origin v1.1.0
 
-GitHub then builds the Wallpaper Engine zip and publishes it as a release. If the animals look different, run `node dev/package.mjs --cover` first and commit the new `cover.jpg`.
+GitHub then builds the Wallpaper Engine zip and publishes it as a release. If the animals look different, first run `node dev/package.mjs --cover` (cover picture) and `node dev/pictures.mjs` (README pictures), then commit the results.

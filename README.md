@@ -1,68 +1,71 @@
+<div align="center">
+
+<img src="media/hero.webp" width="100%" alt="A grey cat running after the mouse pointer, swiping at it and sitting down">
+
 # Deskimals
 
-**[Play with the live demo](https://monabbir-ahmmad.github.io/deskimals/)** or browse the [sprite sheet](https://monabbir-ahmmad.github.io/deskimals/sheet.html).
+Small animals that live on your desktop and chase your mouse.<br>
+An interactive wallpaper for [Wallpaper Engine](https://www.wallpaperengine.io).
 
-<img src="cover.jpg" width="320" alt="A white, a grey and a black cat sitting together">
+<a href="https://monabbir-ahmmad.github.io/deskimals/"><img src="media/play.svg" height="44" alt="Play with the demo"></a>
+&nbsp;
+<a href="https://github.com/Monabbir-Ahmmad/deskimals/releases/latest/download/deskimals-wallpaper-engine.zip"><img src="media/download.svg" height="44" alt="Download for Wallpaper Engine"></a>
 
-Small animals that live on your desktop: an interactive wallpaper for Wallpaper Engine. They follow the mouse, swipe when you click, play with yarn, purr when you shake gently, get dizzy when you shake hard, and nap when you stop.
+</div>
 
-**Animals so far:** grey cat, black cat, white cat, red panda. More are planned, such as birds and fish.
+## What they do
 
-The characters, drawings and code are original.
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="media/swipe.webp" alt="A black cat swiping with its paws"><br><b>Swipe</b><br>when you click</td>
+    <td width="33%" align="center"><img src="media/yarn.webp" alt="A white cat batting a ball of yarn"><br><b>Play with yarn</b><br>when you drag and throw it</td>
+    <td width="33%" align="center"><img src="media/purr.webp" alt="A grey cat purring, with little hearts"><br><b>Purr</b><br>when you shake the mouse gently</td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="media/dizzy.webp" alt="A red panda spinning and falling over, seeing stars"><br><b>Get dizzy</b><br>when you shake it hard</td>
+    <td width="33%" align="center"><img src="media/dance.webp" alt="A white cat dancing"><br><b>Dance</b><br>when you play music</td>
+    <td width="33%" align="center"><img src="media/nap.webp" alt="A black cat asleep, curled up"><br><b>Nap</b><br>when you leave them alone</td>
+  </tr>
+</table>
 
-## Run it yourself
+You can pick a grey cat, a black cat, a white cat or a red panda. Birds and fish are planned.
 
-Open `index.html` in a browser. For development, a small local server also works:
+## Install
 
-    python -m http.server 5178 --bind 127.0.0.1
-
-- http://127.0.0.1:5178/ is the live preview, with size, speed and FPS controls.
-- http://127.0.0.1:5178/sheet.html is the sprite sheet: every animation, any direction, frame by frame, with fine-tune sliders.
-
-## Get it for Wallpaper Engine
-
-**[Download the latest version](https://github.com/Monabbir-Ahmmad/deskimals/releases/latest/download/deskimals-wallpaper-engine.zip)**
-
-1. Unzip it. You get a folder called `deskimals`.
-2. In Steam, right-click Wallpaper Engine, then Manage, then Browse local files.
+1. [Download the zip](https://github.com/Monabbir-Ahmmad/deskimals/releases/latest/download/deskimals-wallpaper-engine.zip) and unzip it. You get a folder called `deskimals`.
+2. In Steam, right-click Wallpaper Engine, then **Manage**, then **Browse local files**.
 3. Move the `deskimals` folder into `projects\myprojects`.
 4. Restart Wallpaper Engine and pick **Deskimals** from your installed wallpapers.
 
-To build that folder from the code instead:
+**Using two monitors?** Choose **Wallpaper per display** in Wallpaper Engine, so the animals can follow your mouse on both screens. With a cloned wallpaper, only one screen reacts.
 
-    node dev/package.mjs "<Wallpaper Engine folder>/projects/myprojects/deskimals"
+## Settings
 
-This writes only what the wallpaper needs (about 130 KB) and refuses to touch a folder that holds something else. It then shows up in Wallpaper Engine as "Deskimals".
-
-To stay light, it redraws only the patch around the pet, and slows down while it rests ("Save power while resting").
-
-**Frame rate:** has its own setting, separate from Wallpaper Engine's limit. Pictures always land on whole screen refreshes so they are evenly spaced: on a 144 Hz screen, 60 becomes 72.
-
-**Two monitors:** choose one wallpaper per display. In the clone layout, Wallpaper Engine only passes on the mouse from one screen.
-
-## Files
-
-| File | What it does |
+| Setting | What it does |
 |---|---|
-| `rig.js` | The skeleton, all poses, and each animal's proportions and colours. Also holds the older 2D drawing, used only if 3D is unavailable. |
-| `pet3d.js` | Draws the pet as one solid 3D shape (WebGL2). |
-| `scene.js` | Background, yarn, and small effects. |
-| `main.js` | Behaviour, mouse input, music, and the Wallpaper Engine settings. |
-| `viewer.js`, `sheet.html` | The sprite sheet viewer. |
-| `project.json` | Wallpaper Engine project settings. |
-| `dev/` | Checks. Not needed by the wallpaper. |
+| Animal | Grey cat, black cat, white cat or red panda |
+| Background | Dark, light or your own colour |
+| Size and speed | From half to double |
+| Frame rate | Smooth by default, or a fixed rate from 30 to 144 |
+| Yarn ball | Shows or hides the yarn |
+| Dance to music | Lets them dance to whatever is playing |
+| Save power while resting | Draws less often while they sit or sleep |
 
-## Checks
+Frame rate is separate from Wallpaper Engine's own limit. Frames always land on whole screen refreshes so the motion stays even, which means 60 becomes 72 on a 144 Hz screen.
 
-With the preview server running (needs Node and Microsoft Edge):
+## Run it from the code
 
-    node dev/check.mjs stress
-    node dev/check.mjs inspect
+Open `index.html` in a browser. There is nothing to install or build.
+
+- `sheet.html` is the [sprite sheet](https://monabbir-ahmmad.github.io/deskimals/sheet.html): every animation, from any direction, frame by frame.
+- To build the Wallpaper Engine folder yourself, you need Node:
+
+      node dev/package.mjs "<Wallpaper Engine folder>/projects/myprojects/deskimals"
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+New animals, coats, moves and fixes are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE). You can use, change and share this, as long as you keep the copyright notice.
+[MIT](LICENSE). You can use, change and share this, as long as you keep the copyright notice. The characters, drawings and code are original.
