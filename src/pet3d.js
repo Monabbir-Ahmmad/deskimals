@@ -14,7 +14,7 @@ precision highp float; precision highp int;
 #define LEG0 ${LEG0}
 #define TAIL0 ${TAIL0}
 #define PI 3.14159265
-uniform vec4 A[NP], B[NP]; uniform float KK[NP]; uniform ivec2 COUNT;    // COUNT: end of the core pieces, end of all pieces
+uniform vec4 A[NP], B[NP], C[NP], D[NP]; uniform float KK[NP]; uniform int COUNT;    // A, B: both ends and their radius | C, D: numbers that stay the same for a whole picture | COUNT: how many pieces
 uniform vec3 HC, HF, HU, HS, HR, MC, MR, NC, NR;                      // head, muzzle, nose: centre, axes, radii
 uniform vec3 FT[4]; uniform vec4 LEG[4];                              // paws; sock size, raised, - , -
 uniform vec3 PF, PU, PS, EN[2], EW[2];                               // paw axes, ear front and side directions
@@ -23,28 +23,28 @@ uniform vec4 EYE, FACE, LOOK;                                         // az el a
 uniform vec3 cFur, cDeep, cMark, cPaw, cCream, cTan, cEye, cIris, cMouth, cTongue, cPad, cNose, cBelly, cOut, cLid;
 uniform vec4 BEL; uniform float TIP, TLEN; uniform int PANDA;   // tail: where the tip colour starts (0..9), length of one ninth
 uniform vec2 ORG; uniform vec3 VIEW;                                  // origin in pixels | pixels per unit, z range
-uniform ivec4 LOOPS;                                                   // 90 steps, 2 paint passes, 4 legs, 3 pieces per leg: sent in so loops are not unrolled
+uniform ivec3 LOOPS;                                                   // 90 steps, 2 paint passes, 4 legs: sent in so loops are not unrolled
 out vec4 frag;
 const float RIM = .085;
-uint onA = 0u, onB = 0u; bool onM;                                     // which pieces are near this pixel, one bit each
-bool on(int i) { return i < 32 ? (onA >> uint(i) & 1u) == 1u : (onB >> uint(i - 32) & 1u) == 1u; }
+// Which pieces are near this pixel, one bit each. Only those are looked at, picked out bit by bit.
+uint near1 = 0u, near2 = 0u, nBody = 0u, nLegs = 0u, nTail = 0u; bool onM, onH;
 
+int first(uint m) { return int(floatBitsToUint(float(m & (~m + 1u))) >> 23) - 127; }   // number of the lowest bit that is set
 float cone(vec3 p, int i) {
-  vec3 a = A[i].xyz, ba = B[i].xyz - a, pa = p - a; float r1 = A[i].w, r2 = B[i].w, l2 = dot(ba, ba), rr = r1 - r2, a2 = max(l2 - rr * rr, 1e-5), il = 1. / l2;
-  float y = dot(pa, ba), z = y - l2; vec3 q = pa * l2 - ba * y; float x2 = dot(q, q), y2 = y * y * l2, z2 = z * z * l2, k = sign(rr) * rr * rr * x2;
-  if (sign(z) * a2 * z2 > k) return sqrt(x2 + z2) * il - r2;
-  if (sign(y) * a2 * y2 < k) return sqrt(x2 + y2) * il - r1;
-  return (sqrt(x2 * a2 * il) + y * rr) * il - r1;
+  vec4 c = C[i], e = D[i]; vec3 pa = p - A[i].xyz; float y = dot(pa, e.xyz), z = y - c.x; vec3 q = pa * c.x - e.xyz * y; float x2 = dot(q, q), y2 = y * y * c.x, z2 = z * z * c.x, k = e.w * x2;
+  if (sign(z) * c.z * z2 > k) return sqrt(x2 + z2) * c.w - B[i].w;
+  if (sign(y) * c.z * y2 < k) return sqrt(x2 + y2) * c.w - A[i].w;
+  return (sqrt(x2 * c.z * c.w) + y * c.y) * c.w - A[i].w;
 }
 float egg(vec3 p, vec3 c, vec3 r) { vec3 d = p - c, q = vec3(dot(d, HF), dot(d, HU), dot(d, HS)); float k0 = length(q / r), k1 = length(q / (r * r)); return k0 * (k0 - 1.) / max(k1, 1e-4); }
 float melt(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
 float map(vec3 p) {
-  float c = egg(p, HC, HR);
-  for (int i = 0; i < COUNT.x; i++) if (on(i)) c = melt(c, cone(p, i), KK[i]);
+  float c = onH ? egg(p, HC, HR) : 1e3;
+  for (uint m = nBody; m != 0u; m &= m - 1u) { int i = first(m); c = melt(c, cone(p, i), KK[i]); }
   if (onM) { c = melt(c, egg(p, MC, MR), .05); c = min(c, egg(p, NC, NR)); }
   float d = c;
-  for (int l = 0; l < LOOPS.z; l++) { int o = LEG0 + l * 3; if (!(on(o) || on(o + 1) || on(o + 2))) continue; float e = 1e3; for (int j = 0; j < LOOPS.w; j++) if (on(o + j)) e = melt(e, cone(p, o + j), .06); d = min(d, melt(c, e, KK[o])); }
-  float t = 1e3; for (int i = TAIL0; i < COUNT.y; i++) if (on(i)) { float e = cone(p, i); t = min(t, e); d = min(d, melt(c, e, KK[i])); }
+  if (nLegs != 0u) for (int l = 0; l < LOOPS.z; l++) { uint m = nLegs >> uint(l * 3) & 7u; if (m == 0u) continue; int o = LEG0 + l * 3; float e = 1e3; for (; m != 0u; m &= m - 1u) e = melt(e, cone(p, o + first(m)), .06); d = min(d, melt(c, e, KK[o])); }
+  float t = 1e3; for (uint m = nTail; m != 0u; m &= m - 1u) { int i = TAIL0 + first(m); float e = cone(p, i); t = min(t, e); d = min(d, melt(c, e, KK[i])); }
   return min(d, t);
 }
 
@@ -92,10 +92,11 @@ vec3 lining(vec3 p, int e, vec3 col) { // wrapped on the front of the ear cone
   if (fa > 0. && ha > 0.) col = mix(col, cCream, edge((x - ha) * k) * see); if (fb > 0. && hb > 0.) col = mix(col, cTan, edge((x - hb) * k) * see); return col;
 }
 vec3 paint(vec3 p) {
-  float best = egg(p, HC, HR); int part = 0; float T = 0., slant = 1., dl[4]; vec3 ax = vec3(0.);
+  float best = onH ? egg(p, HC, HR) : 1e3; int part = 0; float T = 0., slant = 1., dl[4]; vec3 ax = vec3(0.);
   dl[0] = dl[1] = dl[2] = dl[3] = 1e3; float de[2]; de[0] = de[1] = 1e3; int at = 0;
-  for (int i = 0; i < COUNT.y; i++) {
-    if (A[i].w < .01 || i == 4 || i == 5 || i == 7) continue; float d = cone(p, i); int k = i < 4 ? 1 : i == 6 ? 2 : i == 8 ? 3 : i < CORE ? 9 : i < TAIL0 ? 4 + (i - LEG0) / 3 : 8;
+  uint todo = near1 & ~0xB0u, more = near2;                              // slots 4, 5 and 7 are never seen from outside
+  while (todo != 0u || more != 0u) {
+    int i; if (todo != 0u) { i = first(todo); todo &= todo - 1u; } else { i = 32 + first(more); more &= more - 1u; } float d = cone(p, i); int k = i < 4 ? 1 : i == 6 ? 2 : i == 8 ? 3 : i < CORE ? 9 : i < TAIL0 ? 4 + (i - LEG0) / 3 : 8;
     if (k == 2) de[0] = d; else if (k == 3) de[1] = d; else if (k == 4) dl[0] = min(dl[0], d); else if (k == 5) dl[1] = min(dl[1], d); else if (k == 6) dl[2] = min(dl[2], d); else if (k == 7) dl[3] = min(dl[3], d);
     if (d < best) { best = d; part = k; at = i; }
   }
@@ -130,15 +131,21 @@ vec3 paint(vec3 p) {
 
 void main() {
   px = 1. / VIEW.x; vec2 q = (gl_FragCoord.xy - ORG) * px; bool any = false;
-  for (int i = 0; i < COUNT.y; i++) { vec2 a = A[i].xy, d = B[i].xy - a, e = q - a; float h = clamp(dot(e, d) / max(dot(d, d), 1e-6), 0., 1.); if (A[i].w > .01 && length(e - d * h) - max(A[i].w, B[i].w) < RIM + .09) { any = true; if (i < 32) onA |= 1u << uint(i); else onB |= 1u << uint(i - 32); } }
-  onM = MR.x > 0. && length(q - MC.xy) < .6; any = any || length(q - HC.xy) < max(HR.x, HR.z) * 1.05 + RIM + .05; frag = vec4(0.); if (!any) return;
-  float z = VIEW.y, pd = 0., st = 0., near = 1e3, nearZ = 0., cand = 1e3, candZ = 0., ln = 1e3, lnZ = 0.; bool hit = false;
+  float top = -1e3, low = 1e3;                                           // the pet's front and back at this pixel: no need to look anywhere else
+  for (int i = 0; i < COUNT; i++) {
+    float r = max(A[i].w, B[i].w); if (A[i].w < .01) continue; vec2 e = q - A[i].xy, d = D[i].xy; float h = clamp(dot(e, d) / max(dot(d, d), 1e-6), 0., 1.); if (length(e - d * h) - r > RIM + .09) continue;
+    any = true; if (i < 32) near1 |= 1u << uint(i); else near2 |= 1u << uint(i - 32); top = max(top, max(A[i].z, B[i].z) + r); low = min(low, min(A[i].z, B[i].z) - r);
+  }
+  nBody = near1 & 0x1FFFu; nLegs = near1 >> uint(LEG0) & 0xFFFu; nTail = near1 >> uint(TAIL0) | near2 << uint(32 - TAIL0);
+  float hd = length(q - HC.xy); onH = hd < BEL.w + .36; onM = MR.x > 0. && length(q - MC.xy) < .6; any = any || hd < max(HR.x, HR.z) * 1.05 + RIM + .05; frag = vec4(0.); if (!any) return;
+  if (onH) { top = max(top, HC.z + BEL.w); low = min(low, HC.z - BEL.w); }
+  float z = min(VIEW.y, top + .15), last = max(VIEW.z, low - .05), pd = 0., st = 0., near = 1e3, nearZ = 0., cand = 1e3, candZ = 0., ln = 1e3, lnZ = 0.; bool hit = false;
   for (int i = 0; i < LOOPS.x; i++) {
     float d = map(vec3(q, z)); if (d < .0012) { hit = true; break; }
     float y = 0.; if (i > 0) { y = (st * st + d * d - pd * pd) / (2. * st); if (y < 0. || y > st) y = 0.; } float e = sqrt(max(d * d - y * y, 0.));
     if (e < cand) { cand = e; candZ = z + y; } if (e < near) { near = e; nearZ = z + y; }
     if (i > 0 && d > pd && cand < .06) { if (cand < ln) { ln = cand; lnZ = candZ; } cand = 1e3; }  // skimmed past something, still going
-    st = clamp(d, .004, .5); pd = d; z -= st; if (z < VIEW.z) break;
+    st = clamp(d, .004, .5); pd = d; z -= st; if (z < last) break;
   }
   float rim = clamp((RIM - near) / px + .5, 0., 1.); if (!hit && rim <= 0.) return;
   // pass 0 paints the surface we hit (or just missed), pass 1 whatever we skimmed past in front of it
@@ -172,13 +179,13 @@ function ready() {
 }
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), v3 = (n, v) => gl.uniform3f(U[n], v[0], v[1], v[2]);
 const unit = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const fa = new Float32Array(NP * 4), fb = new Float32Array(NP * 4), fk = new Float32Array(NP), PAINT = ['Fur:fur', 'Deep:furDeep', 'Mark:mark', 'Paw:dark', 'Cream:cream', 'Tan:tan', 'Eye:eye', 'Iris:iris', 'Mouth:mouth', 'Tongue:tongue', 'Pad:pad', 'Nose:nose', 'Belly:belly', 'Out:outline', 'Lid:lid'].map(q => q.split(':'));
+const fa = new Float32Array(NP * 4), fb = new Float32Array(NP * 4), fc = new Float32Array(NP * 4), fd = new Float32Array(NP * 4), fk = new Float32Array(NP), PAINT = ['Fur:fur', 'Deep:furDeep', 'Mark:mark', 'Paw:dark', 'Cream:cream', 'Tan:tan', 'Eye:eye', 'Iris:iris', 'Mouth:mouth', 'Tongue:tongue', 'Pad:pad', 'Nose:nose', 'Belly:belly', 'Out:outline', 'Lid:lid'].map(q => q.split(':'));
 
 function draw3d(out, o) {
   if (!ready()) return null;                                           // still being built: draw nothing yet
   const K = Rig.core.K, p = o.pose, S = o.S, H = o.heading, ch = Math.cos(H), sh = Math.sin(H), L = (f, u, r) => [f * ch - r * sh, u + p.lift, f * sh + r * ch];
   fa.fill(0); fb.fill(0); fk.fill(.1); const world = [], bones = [];
-  const put = (i, a, ra, b, rb, k = .12) => { const q = cam(a), w = cam(b); if (Math.hypot(q[0] - w[0], q[1] - w[1], q[2] - w[2]) < Math.abs(ra - rb) + .012) w[1] += Math.abs(ra - rb) + .012; fa.set([...q, ra], i * 4); fb.set([...w, rb], i * 4); fk[i] = k; world.push([a, ra], [b, rb]); };
+  const put = (i, a, ra, b, rb, k = .12) => { const q = cam(a), w = cam(b); if (Math.hypot(q[0] - w[0], q[1] - w[1], q[2] - w[2]) < Math.abs(ra - rb) + .012) w[1] += Math.abs(ra - rb) + .012; fa.set([...q, ra], i * 4); fb.set([...w, rb], i * 4); fk[i] = k; const x = w[0] - q[0], y = w[1] - q[1], z = w[2] - q[2], l2 = x * x + y * y + z * z, rr = ra - rb; fc.set([l2, rr, Math.max(l2 - rr * rr, 1e-5), 1 / l2], i * 4); fd.set([x, y, z, Math.sign(rr) * rr * rr], i * 4); world.push([a, ra], [b, rb]); };
 
   /* trunk, neck, head */
   const hip = L(p.hf, p.hu, p.hs), chest = L(p.cf, p.cu, p.cs), ctrl = L((p.hf + p.cf) / 2, (p.hu + p.cu) / 2 + p.arch * 2, (p.hs + p.cs) / 2);
@@ -235,13 +242,13 @@ function draw3d(out, o) {
   /* the pet */
   if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, Math.ceil(w / 256) * 256); cv.height = Math.max(cv.height, Math.ceil(h / 256) * 256); }
   gl.viewport(0, 0, w, h); gl.scissor(0, 0, w, h); gl.enable(gl.SCISSOR_TEST);
-  gl.uniform4fv(U.A, fa); gl.uniform4fv(U.B, fb); gl.uniform1fv(U.KK, fk); v3('HC', hc); v3('HF', cam(N.f)); v3('HU', cam(N.u)); v3('HS', cam(N.s)); v3('HR', K.head);
+  gl.uniform4fv(U.A, fa); gl.uniform4fv(U.B, fb); gl.uniform4fv(U.C, fc); gl.uniform4fv(U.D, fd); gl.uniform1fv(U.KK, fk); v3('HC', hc); v3('HF', cam(N.f)); v3('HU', cam(N.u)); v3('HS', cam(N.s)); v3('HR', K.head);
   if (K.flat) { v3('MC', [0, 0, 0]); v3('MR', [0, 0, 0]); v3('NC', [0, 0, 0]); v3('NR', [1, 1, 1]); } else { const m = K.muzzle, n = K.nose; v3('MC', cam(at(head, N, m[0], m[1], 0))); v3('MR', m.slice(2)); v3('NC', cam(at(head, N, n[0], n[1], 0))); v3('NR', n.slice(2)); }
   gl.uniform3fv(U.FT, ft); gl.uniform4fv(U.LEG, lg); v3('PF', cam(HFr.f)); v3('PU', cam(HFr.u)); v3('PS', cam(HFr.s)); gl.uniform3fv(U.EN, earN.flat()); gl.uniform3fv(U.EW, earW.flat());
   const sp = [0, 1, 2].map(i => chest[i] - hip[i]), sl = Math.hypot(...sp) || 1; v3('HIP', cam(hip)); v3('SPN', cam(sp.map(q => q / sl))); v3('DOR', cam(belly.map(q => -q))); v3('SID', cam(HFr.s)); gl.uniform1f(U.SLEN, sl);
-  gl.uniform4f(U.EYE, ...K.eyes); gl.uniform4f(U.FACE, p.eye, p.happy, p.dz, p.mouth); gl.uniform4f(U.LOOK, p.gx || 0, p.gy || 0, K.pupil, o.t || 0); const bib = K.peek ? 1 : smooth((Math.max(p.flu, p.fru) - 1) / .5); gl.uniform4f(U.BEL, K.tummy[0], Math.max(.001, K.tummy[1] * bib), Math.max(.001, K.tummy[2] * bib), 0); gl.uniform1f(U.TIP, K.tail.tip); gl.uniform1f(U.TLEN, TL * 3); gl.uniform1i(U.PANDA, K.flat ? 0 : 1);
+  gl.uniform4f(U.EYE, ...K.eyes); gl.uniform4f(U.FACE, p.eye, p.happy, p.dz, p.mouth); gl.uniform4f(U.LOOK, p.gx || 0, p.gy || 0, K.pupil, o.t || 0); const bib = K.peek ? 1 : smooth((Math.max(p.flu, p.fru) - 1) / .5); gl.uniform4f(U.BEL, K.tummy[0], Math.max(.001, K.tummy[1] * bib), Math.max(.001, K.tummy[2] * bib), hr); gl.uniform1f(U.TIP, K.tail.tip); gl.uniform1f(U.TLEN, TL * 3); gl.uniform1i(U.PANDA, K.flat ? 0 : 1);
   for (const [u, k] of PAINT) if (U['c' + u]) v3('c' + u, rgb(K.col[k] || (k === 'lid' ? K.col.eye : K.col.furDeep)));
-  gl.uniform4i(U.LOOPS, 90, 2, 4, 3); gl.uniform2i(U.COUNT, CORE, NP); gl.uniform2f(U.ORG, o.x - X, h - (o.y - Y)); gl.uniform3f(U.VIEW, S, z1 + .15, z0 - .05); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.uniform3i(U.LOOPS, 90, 2, 4); gl.uniform1i(U.COUNT, NP); gl.uniform2f(U.ORG, o.x - X, h - (o.y - Y)); gl.uniform3f(U.VIEW, S, z1 + .15, z0 - .05); gl.drawArrays(gl.TRIANGLES, 0, 3);
   out.drawImage(cv, 0, cv.height - h, w, h, X, Y, w, h);
 
   const spot = v => { const q = cam(v); return [o.x + q[0] * S, o.y - q[1] * S]; };
