@@ -82,6 +82,7 @@ Rig.addKind('penguin', 'Penguin', {
   bird: true, flat: false, peek: true, rise: 0, body: [.50, .43], neck: [.40, .46], head: [.57, .54, .60], hr: .57, tuckHead: [0, 0], ear: null, tummy: [.66, 1.24, .47],
   leg: [.13, .085], paw: [.24, .085, .13], sock: 1, sockR: 0, muzzle: [.55, -.10, .20, .075, .155], nose: [.52, -.150, .165, .050, .125], eyes: [.43, .07, .165, .200], pupil: .8, shade: 0, farTint: 0, belly: .7,
   tail: { r: t => lerp(.16, .05, t), len: .011, stand: [UP.tb, UP.tc, 0], walk: [0, 0, 0], bend: 0, tip: 20, sleep: [0, 0] },
+  look: { marks: [[-.40, -.02, .42, .50], [.40, -.02, .42, .50], [0, -.34, .40, .30]] },   // a white face with a dark peak between the eyes
   poses, stride, duty, liftFoot: lift, offsets: [0, .5, 0, .5], home: [[UP.hlf, UP.hls], [UP.hrf, UP.hrs], [UP.hlf, UP.hls], [UP.hrf, UP.hrs]], reach: .92,
   dive: { above: 1.1, below: .5, time: .36 }                            // slides above this pace, gets up again below that one
 });
