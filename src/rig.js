@@ -60,6 +60,7 @@ const STAND = {
   tb: -.10, tc: -.35, tq: .95, ty: 0, tw: 0,
   eye: 1, happy: 0, mouth: 0, ear: 0, lift: 0, tuck: 0, tuckBack: 0, dz: 0
 };
+const TAIL = ['tb', 'tc', 'tq', 'ty', 'tw'];
 const mk = o => Object.assign({}, STAND, { tb: K.tail.stand[0], tc: K.tail.stand[1], tq: K.tail.stand[2] }, o);
 
 function footCycle(ph, travel, duty, lift) {
@@ -177,9 +178,10 @@ const POSES = {
 const FEET = ['fl', 'fr', 'hl', 'hr'], STEP = [.0, .16, .30, .42];
 // k runs 0..1 in time. Paws that stay on the ground step across one by one; everything else eases together.
 function addPurr(p, t, k) { p.happy = Math.max(p.happy, k); p.hr += .13 * Math.sin(t * 5) * k; p.hp += .08 * k; p.tw += .16 * Math.sin(t * 9) * k; return p; }
-function mixPose(a, b, k) {
-  const o = {}, e = smooth(k);
-  for (const n in STAND) o[n] = lerp(a[n], b[n], e);
+// k = how far the body has got, kt = how far the tail has got (it is slower, so it swings instead of whipping round)
+function mixPose(a, b, k, kt = k) {
+  const o = {}, e = smooth(k), et = smooth(kt);
+  for (const n in STAND) o[n] = lerp(a[n], b[n], TAIL.includes(n) ? et : e);
   FEET.forEach((n, i) => {
     const f = n + 'f', u = n + 'u', s = n + 's'; if (a[u] > .12 || b[u] > .12) return;
     const q = clamp((k - STEP[i]) / .56, 0, 1), m = smooth(q), d = Math.hypot(b[f] - a[f], b[s] - a[s]);
