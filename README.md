@@ -19,11 +19,20 @@ Open `index.html` in a browser. For development, a small local server also works
 - http://127.0.0.1:5178/ is the live preview, with size, speed and FPS controls.
 - http://127.0.0.1:5178/sheet.html is the sprite sheet: every animation, any direction, frame by frame, with fine-tune sliders.
 
-## Put it in Wallpaper Engine
+## Get it for Wallpaper Engine
+
+**[Download the latest version](https://github.com/Monabbir-Ahmmad/deskimals/releases/latest/download/deskimals-wallpaper-engine.zip)**
+
+1. Unzip it. You get a folder called `deskimals`.
+2. In Steam, right-click Wallpaper Engine, then Manage, then Browse local files.
+3. Move the `deskimals` folder into `projects\myprojects`.
+4. Restart Wallpaper Engine and pick **Deskimals** from your installed wallpapers.
+
+To build that folder from the code instead:
 
     node dev/package.mjs "<Wallpaper Engine folder>/projects/myprojects/deskimals"
 
-This writes only what the wallpaper needs (about 110 KB) and refuses to touch a folder that holds something else. It then shows up in Wallpaper Engine as "Deskimals".
+This writes only what the wallpaper needs (about 130 KB) and refuses to touch a folder that holds something else. It then shows up in Wallpaper Engine as "Deskimals".
 
 To stay light, it redraws only the patch around the pet, and slows down while it rests ("Save power while resting").
 

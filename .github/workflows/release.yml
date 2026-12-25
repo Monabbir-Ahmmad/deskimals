@@ -1,0 +1,20 @@
+# Push a tag such as v1.1.0 and GitHub builds the Wallpaper Engine zip and publishes it as a release.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the wallpaper folder
+        run: node dev/package.mjs dist/deskimals
+      - name: Zip it
+        run: cd dist && zip -r deskimals-wallpaper-engine.zip deskimals
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/deskimals-wallpaper-engine.zip --title "Deskimals $GITHUB_REF_NAME" --notes-file dev/release-notes.md
