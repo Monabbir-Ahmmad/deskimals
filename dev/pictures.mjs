@@ -11,6 +11,7 @@ const SCENES = {
     if (at(5.3)) go(500, 255, .5); if (at(5.8)) go(190, 300, .55); if (at(8.6)) click(0);` },
   penguin: { kind: 'penguin', w: 1000, h: 320, S: 58, len: 9.4, act: `
     if (at(0) && clock < 1) go(150, 262, .01); if (at(.5)) go(300, 266, 1.1); if (at(2.6)) go(840, 262, .5); if (at(5.2)) click(0); if (at(6.1)) go(150, 262, .5);` },
+  bunny: { kind: 'bunny', w: 1000, h: 320, S: 58, len: 8.4, act: `if (at(0) && clock < 1) go(150, 262, .01); if (at(.5)) go(840, 262, .6); if (at(4.4)) go(150, 262, .6);` },
   swipe: { kind: 'fox', len: 2.6, act: `if (at(0) && clock < 1) { A.h = .87; go(m.x + 12, m.y + 10, .01); } if (at(.2)) click(-1); if (at(.95)) click(1); if (at(1.7)) click(0);` },
   yarn: { kind: 'corgi', yarn: true, len: 7.4, seed: 16, act: `
     if (at(.3)) go(yarn().x * S, yarn().z * S * SP - 12, .4); if (at(.75)) { yarn().held = true; go(150, 190, .45); } if (at(1.22)) release(); if (at(1.5)) go(180, 252, .6);` },
@@ -55,8 +56,8 @@ const film = (q, pick) => `
   return { frames: shots.length, loop: +diff(last, first).toFixed(2), usual: +usual.toFixed(2), is3d: Rig.is3d(), data, top: Math.round(top), wide: wide.map(Math.round), end: A.state };`;
 
 // One still picture with every animal, in the order of the menu. New animals join by themselves.
-const GROUP = `const menu = document.createElement('select'); Rig.fillMenu(menu); const all = [...menu.options], n = Math.ceil(all.length / 2), W = 250, H = 270, c = document.createElement('canvas'); c.width = n * W; c.height = 2 * H + 20; const g = c.getContext('2d'); g.beginPath(); g.roundRect(0, 0, c.width, c.height, 24); g.clip(); g.fillStyle = '#20242c'; g.fillRect(0, 0, c.width, c.height); g.textAlign = 'center';
-  all.forEach((o, i) => { Rig.setKind(o.value); const left = i % n < n / 2, x = (i % n + .5) * W, y = Math.floor(i / n) * H, h = left ? 1.12 : 2.02; Rig.drawPanda(g, { pose: Object.assign({}, Rig.STAND, Rig.POSES.sit(1.2), { ty: 0, tw: -.3 }), heading: h, lag: Rig.newLag(h), S: 76, x, y: y + 206, t: 0, shadow: .5 }); g.fillStyle = '#c9d1dd'; g.font = "600 20px 'Segoe UI', sans-serif"; g.fillText(o.text, x, y + 262); }); window.__shot = c; return all.length;`;
+const GROUP = `const menu = document.createElement('select'); Rig.fillMenu(menu); const all = [...menu.options], n = 6, rows = Math.ceil(all.length / n), W = 250, H = 306, c = document.createElement('canvas'); c.width = n * W; c.height = rows * H + 20; const g = c.getContext('2d'); g.beginPath(); g.roundRect(0, 0, c.width, c.height, 24); g.clip(); g.fillStyle = '#20242c'; g.fillRect(0, 0, c.width, c.height); g.textAlign = 'center';
+  all.forEach((o, i) => { Rig.setKind(o.value); const left = i % n < n / 2, last = i >= n * (rows - 1) ? (n * rows - all.length) / 2 : 0, x = (i % n + last + .5) * W, y = Math.floor(i / n) * H, h = left ? 1.12 : 2.02; Rig.drawPanda(g, { pose: Object.assign({}, Rig.STAND, Rig.POSES.sit(1.2), { ty: 0, tw: -.3 }), heading: h, lag: Rig.newLag(h), S: 76, x, y: y + 242, t: 0, shadow: .5 }); g.fillStyle = '#c9d1dd'; g.font = "600 20px 'Segoe UI', sans-serif"; g.fillText(o.text, x, y + 298); }); window.__shot = c; return all.length;`;
 const names = process.argv.slice(2).length ? process.argv.slice(2) : [...Object.keys(SCENES), 'animals']; fs.mkdirSync(path.join(root, 'media'), { recursive: true });
 const play = (n, pick) => new Promise((done, fail) => execFile(process.execPath, [path.join(root, 'dev', 'run.mjs'), file('index.html'), film(SCENES[n], pick)], { maxBuffer: 1 << 28 }, (err, text, why) => err ? fail(new Error(n + ': ' + why)) : done(JSON.parse(text))));
 const one = async n => {
