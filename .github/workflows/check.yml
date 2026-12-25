@@ -14,6 +14,6 @@ jobs:
       - name: Code has no syntax errors
         run: |
           set -e
-          for f in *.js dev/*.js dev/*.mjs; do echo "$f"; node --check "$f"; done
+          for f in src/*.js dev/*.js dev/*.mjs; do echo "$f"; node --check "$f"; done
       - name: Wallpaper Engine package builds
         run: node dev/package.mjs dist/deskimals
