@@ -37,7 +37,7 @@ You can pick a grey cat, a black cat, a white cat or a red panda. Birds and fish
 3. Move the `deskimals` folder into `projects\myprojects`.
 4. Restart Wallpaper Engine and pick **Deskimals** from your installed wallpapers.
 
-**Using two monitors?** Choose **Wallpaper per display** in Wallpaper Engine, so the animals can follow your mouse on both screens. With a cloned wallpaper, only one screen reacts.
+**Using two monitors?** Choose **Wallpaper per display** in Wallpaper Engine, so each screen gets its own animal. With a cloned wallpaper, only one of the screens reacts to your mouse.
 
 ## Settings
 
