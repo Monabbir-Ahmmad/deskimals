@@ -21,6 +21,8 @@ const dog = o => ({
   tail: { r: thin(.15, .09), len: .062, stand: [.55, 1.0, 0], walk: [.10, -.2, 0], bend: .35, tip: 20, sleep: [-1.14, -2.80], ...o.tail }
 });
 
+Rig.core.furry = Object.assign(dog, { both, cheeks, blaze, brows, bushy, thin });                 // the small animals build on this too
+
 Rig.addKind('fox', 'Fox', dog({
   group: 'Wild animals',
   rise: .14, body: [.46, .385], head: [.63, .575, .69], leg: [.195, .135], sockR: .36, wag: .15, tummy: [.60, .70, .34],

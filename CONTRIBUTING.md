@@ -12,7 +12,8 @@ Open `index.html` in a browser. There is nothing to install or build. `sheet.htm
 |---|---|
 | Colours, proportions, skeleton, poses | `src/rig.js` |
 | The fox and the dogs | `src/dogs.js` |
-| The penguin and the chicken, with their own moves | `src/penguin.js`, `src/chicken.js` |
+| The bunny, hamster, squirrel and raccoon | `src/small-animals.js` |
+| The birds, with their own moves | `src/birds.js`, `src/penguin.js` |
 | How the body is drawn in 3D | `src/pet3d.js` |
 | Behaviour, mouse, music | `src/main.js` |
 | Yarn, background, hearts, stars | `src/scene.js` |
@@ -29,7 +30,7 @@ Open `index.html` in a browser. There is nothing to install or build. `sheet.htm
 
 ## Add a new kind of animal
 
-A new kind of animal, such as another bird or a fish, gets its own file with its body, colours and moves. Another dog is only a few lines in `src/dogs.js`. For something with its own moves, start from `src/chicken.js`. Add a new file to `index.html`, `sheet.html` and the list in `dev/package.mjs`, and the animal to the `animal` options in `wallpaper/project.json`. It joins the menus and the group picture by itself. Open an issue first so we can plan it together.
+A new kind of animal, such as another bird or a fish, gets its own file with its body, colours and moves. Another dog is only a few lines in `src/dogs.js`, and another furry animal fits in `src/small-animals.js`. For something with its own moves, start from `src/birds.js`. Add a new file to `index.html`, `sheet.html` and the list in `dev/package.mjs`, and the animal to the `animal` options in `wallpaper/project.json`. It joins the menus and the group picture by itself. Open an issue first so we can plan it together.
 
 ## Before you open a pull request
 

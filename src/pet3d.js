@@ -21,7 +21,7 @@ uniform vec3 PF, PU, PS, EN[2], EW[2];                               // paw axes
 uniform vec3 HIP, SPN, DOR, SID; uniform float SLEN;                  // spine
 uniform vec4 EYE, FACE, LOOK;                                         // az el a b | open happy dizzy mouth | gx gy pupil time
 uniform vec3 cFur, cDeep, cMark, cPaw, cCream, cTan, cEye, cIris, cMouth, cTongue, cPad, cNose, cBelly, cOut, cLid, cEar, cBack, cTip;
-uniform vec4 PA[12], PB[12], MORE; uniform vec3 SADDLE; uniform float BIB; uniform int PN, SPOTS;   // markings on the head: where and how big | turned, colour. dogs: coloured eyes, snout, ear tips, floppy | saddle | pale chest | number of spots
+uniform vec4 PA[12], PB[12], MORE; uniform vec3 SADDLE; uniform float BIB, EARTOP; uniform int PN, SPOTS, RINGS;   // markings on the head: where and how big | turned, colour. dogs: coloured eyes, snout, ear tips, floppy | how far up a rounded ear the lining goes | saddle (birds: width of a pale collar, coloured head) | pale chest | number of spots
 uniform vec4 BEL; uniform float TIP, TLEN; uniform int PANDA;   // PANDA: 0 cat, 1 red panda, 2 bird, 3 dog or fox   // tail: where the tip colour starts (0..9), length of one ninth
 uniform vec2 ORG; uniform vec3 VIEW;                                  // origin in pixels | pixels per unit, z range
 uniform ivec3 LOOPS;                                                   // 90 steps, 2 paint passes, 4 legs: sent in so loops are not unrolled
@@ -92,6 +92,7 @@ vec3 lining(vec3 p, int e, vec3 col) { // wrapped on the front of the ear cone
   float r = length(v), nz = v.z / max(r, 1e-4), x = abs(dot(v, EW[e])), front = dot(v, EN[e]); if (front < 0.) return col;
   float cone = mix(A[i].w, B[i].w, clamp(t, 0., 1.)), k = clamp(nz, .22, 1.), see = smoothstep(.02, .16, nz);   // follows the ear's own outline, with a round foot
   float fa = clamp((t - .12) / .20, 0., 1.), fb = clamp((t - .20) / .18, 0., 1.), rw = A[i].w, ha = (cone - .215 * rw) * sqrt(max(0., 1. - (1. - fa) * (1. - fa))), hb = (cone - .42 * rw) * sqrt(max(0., 1. - (1. - fb) * (1. - fb)));
+  if (B[i].w > .08) { vec2 u = clamp((vec2(t) - EARTOP + vec2(.40, .48)) / vec2(.40, .38), 0., 1.), c = sqrt(1. - u * u); ha *= c.x; hb *= c.y; }   // on rounded ears the lining ends well below the tip, in a round arch
   if (fa > 0. && ha > 0.) col = mix(col, cCream, edge((x - ha) * k) * see); if (fb > 0. && hb > 0.) col = mix(col, cTan, edge((x - hb) * k) * see); return col;
 }
 float red;                         // how much is comb
@@ -119,6 +120,7 @@ vec3 paintBody(vec3 p) {
     return col;
   }
   if (part == 8) {
+    if (RINGS > 0) { float r = floor(T + .5); bool odd = mod(r, 2.) > .5; return mix(odd ? cFur : cTip, odd ? cTip : cFur, edge((T - r) * slant)); }   // a ringed tail
     if (PANDA != 1) return mix(cFur, PANDA == 3 ? cTip : cPaw, edge((TIP - T) * slant));
     float r = floor(T + .5); vec3 lo = r < 1.5 ? cFur : mod(r, 2.) < .5 ? cTan : cDeep, hi = r > 7.5 ? cPaw : mod(r, 2.) > .5 ? cTan : cDeep; if (r < .5) return cFur; if (r > 8.5) return cPaw;
     return mix(hi, lo, edge((T - r) * slant));                        // stripes, blended over the nearest ring edge
@@ -138,7 +140,7 @@ vec3 paintBody(vec3 p) {
     if (PANDA == 3 && SADDLE.x > 0.) col = mix(col, cBack, edge(oval(vec2((s - (SADDLE.y + SADDLE.z) * .5) * SLEN, ph * r), vec2((SADDLE.z - SADDLE.y) * .5 * SLEN, SADDLE.x * r))));
     if (SPOTS > 0) { float d = 1e3; for (int k = 0; k < SPOTS; k++) { float n = float(k), a = fract(n * .75488 + .40) * 5.0 - 2.5, g = fract(n * .56984 + .20) * 1.80 - .72; d = min(d, length(vec2((s - g) * SLEN, (ph - a) * r)) - .060 - .050 * fract(n * .414)); } col = mix(col, cBack, edge(d)); }
     if (BIB > 0.) { vec3 w = d - SPN * SLEN; col = mix(col, cBelly, edge(max((acos(clamp(dot(normalize(w), normalize(SPN * .65 - DOR * .75)), -1., 1.)) - BIB) * length(w), best + .03 - min(min(dl[0], dl[1]), onH ? egg(p, HC, HR) : 1e3)))); }   // ends softly where legs and head begin
-    if (part == 1 && BEL.z > .01) col = mix(col, cBelly, edge(oval(vec2((s - BEL.x) * SLEN, (PI - abs(ph)) * r), vec2(BEL.y * SLEN, BEL.z)))); if (PANDA == 2 && onH) col = mix(col, cFur, edge(egg(p, HC, HR) - best - .03)); return col;   // a bird's tummy ends softly under its chin
+    if (part == 1 && BEL.z > .01) col = mix(col, cBelly, edge(oval(vec2((s - BEL.x) * SLEN, (PI - abs(ph)) * r), vec2(BEL.y * SLEN, BEL.z)))); if (PANDA == 2 && onH) { float h = egg(p, HC, HR) - best; if (SADDLE.x > 0.) col = mix(col, cCream, edge(h - .03 - SADDLE.x)); col = mix(col, SADDLE.y > 0. ? cEar : cFur, edge(h - .03)); } return col;   // a bird's tummy ends softly under its chin
   }
 }
 
@@ -215,7 +217,7 @@ function draw3d(out, o) {
   /* ears */
   const earN = [], earW = [];
   if (!K.ear) { earN.push([0, 0, 0], [0, 0, 0]); earW.push([0, 0, 0], [0, 0, 0]); } else [-1, 1].forEach((sd, j) => {
-    const e = p.ear, E = K.ear, b = at(head, N, E.b[0], E.b[1] - .06 * e, sd * E.b[2]), tip = at(head, N, E.t[0] - .12 * e, E.t[1] - .34 * e, sd * (E.t[2] + .20 * e));
+    const e = p.ear, E = K.ear, b = at(head, N, E.b[0], E.b[1] - .06 * e, sd * E.b[2]), fold = E.fold || [.12, .34, .20], tip = at(head, N, E.t[0] - fold[0] * e, E.t[1] - fold[1] * e, sd * (E.t[2] + fold[2] * e));
     put(5 + j * 2, mix3(b, head, .42), E.r[0], b, E.r[2], .14); put(6 + j * 2, b, E.r[2], tip, E.r[4], .13);
     const up = unit([0, 1, 2].map(i => tip[i] - b[i])), f0 = [0, 1, 2].map(i => N.f[i] * .97 + N.s[i] * sd * .16), n = unit(f0.map((q, i) => q - up[i] * dot(f0, up))); earN.push(cam(n)); earW.push(cam(cross(up, n))); bones.push(['#3ecf8e', [head, b, tip]]);
   });
@@ -257,7 +259,7 @@ function draw3d(out, o) {
   bones.push(['#b48cff', tail.filter((_, i) => i % 3 === 0).map(q => q[0])]);
 
   /* where it lands on screen */
-  const hc = cam(head), hr = Math.max(Math.max(...K.head) * (K.flat ? 1 : 1.35), K.dog ? K.nose[0] + K.nose[2] : 0); let x0 = hc[0] - hr, x1 = hc[0] + hr, y0 = hc[1] - hr, y1 = hc[1] + hr, z0 = hc[2] - hr, z1 = hc[2] + hr;
+  const hc = cam(head), hr = Math.max(Math.max(...K.head) * (K.flat ? 1 : 1.35), K.flat ? 0 : Math.max(K.muzzle[0] + K.muzzle[2], K.nose[0] + K.nose[2]) + .08); let x0 = hc[0] - hr, x1 = hc[0] + hr, y0 = hc[1] - hr, y1 = hc[1] + hr, z0 = hc[2] - hr, z1 = hc[2] + hr;
   for (let i = 0; i < NP; i++) for (const f of [fa, fb]) { const r = f[i * 4 + 3]; if (r < .01) continue; const [x, y, z] = [f[i * 4], f[i * 4 + 1], f[i * 4 + 2]]; x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); z0 = Math.min(z0, z - r); z1 = Math.max(z1, z + r); }
   const pad = .085 + 2.5 / S, X = Math.floor(o.x + (x0 - pad) * S), Y = Math.floor(o.y - (y1 + pad) * S), w = Math.ceil((x1 - x0 + pad * 2) * S) + 1, h = Math.ceil((y1 - y0 + pad * 2) * S) + 1;
 
@@ -273,7 +275,7 @@ function draw3d(out, o) {
   if (K.flat) { v3('MC', [0, 0, 0]); v3('MR', [0, 0, 0]); v3('NC', [0, 0, 0]); v3('NR', [1, 1, 1]); } else { const m = K.muzzle, n = K.bird ? [K.nose[0] - .03 * p.mouth, K.nose[1] - .13 * p.mouth, ...K.nose.slice(2)] : K.nose; v3('MC', cam(at(head, N, m[0], m[1], 0))); v3('MR', m.slice(2)); v3('NC', cam(at(head, N, n[0], n[1], 0))); v3('NR', n.slice(2)); }
   gl.uniform3fv(U.FT, ft); gl.uniform4fv(U.LEG, lg); v3('PF', cam(HFr.f)); v3('PU', cam(HFr.u)); v3('PS', cam(HFr.s)); gl.uniform3fv(U.EN, earN.flat()); gl.uniform3fv(U.EW, earW.flat());
   const sp = [0, 1, 2].map(i => chest[i] - hip[i]), sl = Math.hypot(...sp) || 1; v3('HIP', cam(hip)); v3('SPN', cam(sp.map(q => q / sl))); v3('DOR', cam(belly.map(q => -q))); v3('SID', cam(HFr.s)); gl.uniform1f(U.SLEN, sl);
-  gl.uniform4f(U.EYE, ...K.eyes); gl.uniform4f(U.FACE, p.eye, p.happy, p.dz, p.mouth); gl.uniform4f(U.LOOK, p.gx || 0, p.gy || 0, K.pupil, o.t || 0); const bib = K.peek ? 1 : smooth((Math.max(p.flu, p.fru) - 1) / .5); gl.uniform4f(U.BEL, K.tummy[0], Math.max(.001, K.tummy[1] * bib), Math.max(.001, K.tummy[2] * bib), hr); gl.uniform1f(U.TIP, K.tail.tip); gl.uniform1f(U.TLEN, TL * 3); gl.uniform1i(U.PANDA, K.dog ? 3 : K.bird ? 2 : K.flat ? 0 : 1); const lk = K.look || {}, sd = lk.saddle || [0, 0, 0]; marks(lk.marks || []); gl.uniform1i(U.SPOTS, lk.spots || 0); gl.uniform1f(U.BIB, lk.bib || 0); gl.uniform4f(U.MORE, lk.iris ? 1 : 0, lk.snout == null ? 1 : lk.snout, lk.earTip || 2, lk.floppy ? 1 : 0); gl.uniform3f(U.SADDLE, ...sd);
+  gl.uniform4f(U.EYE, ...K.eyes); gl.uniform4f(U.FACE, p.eye, p.happy, p.dz, p.mouth); gl.uniform4f(U.LOOK, p.gx || 0, p.gy || 0, K.pupil, o.t || 0); const bib = K.peek ? 1 : smooth((Math.max(p.flu, p.fru) - 1) / .5); gl.uniform4f(U.BEL, K.tummy[0], Math.max(.001, K.tummy[1] * bib), Math.max(.001, K.tummy[2] * bib), hr); gl.uniform1f(U.TIP, K.tail.tip); gl.uniform1f(U.TLEN, TL * 3); gl.uniform1i(U.PANDA, K.dog ? 3 : K.bird ? 2 : K.flat ? 0 : 1); const lk = K.look || {}, sd = lk.saddle || [0, 0, 0]; marks(lk.marks || []); gl.uniform1i(U.SPOTS, lk.spots || 0); gl.uniform1f(U.BIB, lk.bib || 0); gl.uniform1f(U.EARTOP, (K.ear && K.ear.top) || .82); gl.uniform1i(U.RINGS, K.tail.rings ? 1 : 0); gl.uniform4f(U.MORE, lk.iris ? 1 : 0, lk.snout == null ? 1 : lk.snout, lk.earTip || 2, lk.floppy ? 1 : 0); gl.uniform3f(U.SADDLE, ...sd);
   for (const [u, k] of PAINT) if (U['c' + u]) v3('c' + u, rgb(K.col[k] || (k === 'lid' ? K.col.eye : K.col.furDeep)));
   gl.uniform3i(U.LOOPS, 90, 2, 4); gl.uniform1i(U.COUNT, NP); gl.uniform2f(U.ORG, o.x - X, h - (o.y - Y)); gl.uniform3f(U.VIEW, S, z1 + .15, z0 - .05); gl.drawArrays(gl.TRIANGLES, 0, 3);
   out.drawImage(cv, 0, cv.height - h, w, h, X, Y, w, h);

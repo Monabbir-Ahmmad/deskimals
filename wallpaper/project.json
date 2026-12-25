@@ -88,12 +88,28 @@
             "value": "dalmatian"
           },
           {
-            "label": "Fox",
-            "value": "fox"
+            "label": "Bunny",
+            "value": "bunny"
+          },
+          {
+            "label": "Hamster",
+            "value": "hamster"
+          },
+          {
+            "label": "Squirrel",
+            "value": "squirrel"
           },
           {
             "label": "Red panda",
             "value": "panda"
+          },
+          {
+            "label": "Fox",
+            "value": "fox"
+          },
+          {
+            "label": "Raccoon",
+            "value": "raccoon"
           },
           {
             "label": "Penguin",
@@ -102,6 +118,10 @@
           {
             "label": "Chicken",
             "value": "chicken"
+          },
+          {
+            "label": "Duck",
+            "value": "duck"
           }
         ],
         "value": "cat"

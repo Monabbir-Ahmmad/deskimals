@@ -30,9 +30,13 @@ An interactive wallpaper for [Wallpaper Engine](https://www.wallpaperengine.io).
 
 ## Pick your animal
 
-<img src="media/animals.png" width="100%" alt="All animals sitting together: three cats, five dogs, a red panda, a fox, a penguin and a chicken">
+<img src="media/animals.png" width="100%" alt="All 17 animals sitting together: cats, dogs, small animals, wild animals and birds">
 
-Some have moves of their own. The chicken pecks and flaps, and the penguin waddles, then slides on its belly when you make it hurry:
+Some have moves of their own. The hamster and the squirrel sit up to nibble, the chicken and the duck peck and flap, and the bunny hops:
+
+<img src="media/bunny.webp" width="100%" alt="A bunny hopping after the mouse with its ears folded back">
+
+The penguin waddles, then slides on its belly when you make it hurry:
 
 <img src="media/penguin.webp" width="100%" alt="A penguin waddling after the mouse, then diving onto its belly to slide across the screen">
 
@@ -49,7 +53,7 @@ Some have moves of their own. The chicken pecks and flaps, and the penguin waddl
 
 | Setting | What it does |
 |---|---|
-| Animal | Three cats, five dogs, a fox, a red panda, a penguin or a chicken |
+| Animal | Any of the 17 animals above |
 | Background | Dark, light or your own colour |
 | Size and speed | From half to double |
 | Frame rate | 30, 60 or 90. It starts at 60 |

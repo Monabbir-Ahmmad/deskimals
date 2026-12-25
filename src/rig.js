@@ -43,7 +43,7 @@ const ADDED = new Set();
 // Fills a menu with every animal, grouped. Animals say which group they belong to.
 const GROUPS = { cat: 'Cats', black: 'Cats', white: 'Cats', panda: 'Wild animals' };
 function fillMenu(menu) {
-  for (const g of ['Cats', 'Dogs', 'Wild animals', 'Birds']) { const box = document.createElement('optgroup'); box.label = g; for (const n in NAMES) if ((KINDS[n].group || GROUPS[n]) === g) box.append(new Option(NAMES[n], n)); menu.append(box); }
+  for (const g of ['Cats', 'Dogs', 'Small animals', 'Wild animals', 'Birds']) { const box = document.createElement('optgroup'); box.label = g; for (const n in NAMES) if ((KINDS[n].group || GROUPS[n]) === g) box.append(new Option(NAMES[n], n)); menu.append(box); }
 }
 function addKind(n, label, kind) { ADDED.add(n); KINDS[n] = kind; NAMES[n] = label; remember(n); }
 function tune(n, t = {}) {
@@ -190,7 +190,7 @@ const WAG = { sit: t => smooth(Math.sin(t * .9) * 2), dance: () => 1, armsUp: ()
 for (const n in POSES) {
   const cat = POSES[n]; POSES[n] = (t, c) => {
     if (K.poses) return K.poses[n](t, c); const o = cat(t, c), x = n !== 'sleep' && K.tail.fix;
-    if (x) { [o.tb, o.tc, o.tq] = x; o.ty *= x[3]; o.tw *= x[4]; } if (K.wag && WAG[n]) o.ty += K.wag * Math.sin(t * 13) * WAG[n](t, c); return o;
+    if (x) { [o.tb, o.tc, o.tq] = x; o.ty *= x[3]; o.tw *= x[4]; } if (K.wag && WAG[n]) o.ty += K.wag * Math.sin(t * 13) * WAG[n](t, c); if (K.adjust && K.adjust[n]) K.adjust[n](o, t, c); return o;
   };
 }
 
