@@ -1,20 +1,25 @@
-# Push a tag such as v0.2.0 and GitHub builds the Wallpaper Engine zip and publishes it as a release.
-name: Release
+# After every merge into main, prepares the next release as a draft. The project owner publishes it with one click.
+name: Prepare release
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      since:
+        description: Compare with this version, such as v0.2.0 (empty = the latest release)
+        required: false
 permissions:
   contents: write
+concurrency: prepare-release
 jobs:
-  release:
+  prepare:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Build the wallpaper folder
-        run: node dev/package.mjs dist/deskimals
-      - name: Zip it
-        run: cd dist && zip -r deskimals-wallpaper-engine.zip deskimals
-      - name: Publish the release
+        with:
+          fetch-depth: 0
+      - name: Prepare the draft
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/deskimals-wallpaper-engine.zip --title "Deskimals $GITHUB_REF_NAME" --notes-file .github/release-notes.md
+          SINCE: ${{ inputs.since }}
+        run: node dev/release.mjs $SINCE

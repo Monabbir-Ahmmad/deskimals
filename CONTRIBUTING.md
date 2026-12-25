@@ -49,11 +49,14 @@ A new kind of animal, such as another bird or a fish, gets its own file with its
 
 The live demo updates by itself a minute or so after a merge.
 
-## Publishing a new version (maintainers)
+## Publishing a new version (project owner)
 
-Only the project owner can push version tags. Once `main` is ready:
+After every merge that changes the wallpaper, GitHub prepares the next release by itself: the version number, what's new, and the Wallpaper Engine zip. It waits as a draft that nobody else sees.
 
-    git tag v0.2.0
-    git push origin v0.2.0
+To publish it, open [Releases](https://github.com/Monabbir-Ahmmad/deskimals/releases), press the pencil next to the draft, then **Publish release**.
 
-GitHub then builds the Wallpaper Engine zip and publishes it as a release. If the animals look different, first run `node dev/package.mjs --cover` (cover picture) and `node dev/pictures.mjs` (README pictures), then commit the results.
+- What's new is made from the pull request titles, so give them clear names.
+- A title that starts with "Add" raises the middle number (0.3.0 to 0.4.0). Anything else raises the last one (0.3.0 to 0.3.1).
+- Changes that don't touch the wallpaper, such as this guide, don't cause a release.
+
+If the animals look different, first run `node dev/package.mjs --cover` (cover picture) and `node dev/pictures.mjs` (README pictures), then commit the results.
