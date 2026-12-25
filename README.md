@@ -1,6 +1,6 @@
 # Desk Pet
 
-An interactive wallpaper for Wallpaper Engine. A small grey cat (or a red panda) follows the mouse, swipes when you click, plays with yarn, purrs when you shake gently, gets dizzy when you shake hard, and naps when you stop.
+An interactive wallpaper for Wallpaper Engine. A small cat (grey, black or white) or a red panda follows the mouse, swipes when you click, plays with yarn, purrs when you shake gently, gets dizzy when you shake hard, and naps when you stop.
 
 The characters, drawings and code are original.
 

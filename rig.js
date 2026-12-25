@@ -28,11 +28,17 @@ const KINDS = {
     tail: { r: t => .17 + .235 * Math.pow(Math.sin(Math.PI * clamp(t * .86 + .06, 0, 1)), .8), len: .088, stand: [-.10, -.35, .95], walk: [.30, -.1, -.3], bend: 0, tip: 8, sleep: [-1.0, -2.55] }, belly: .74
   }
 };
+// more cats: same shape and moves, different coat
+const coat = col => ({ ...KINDS.cat, tail: { ...KINDS.cat.tail }, col: { ...KINDS.cat.col, ...col } });
+KINDS.black = coat({ fur: '#2c2f39', furDeep: '#4b5060', mark: '#454a5a', dark: '#eef0f4', darkFar: '#c9d1dd', belly: '#eef0f4', cream: '#e3e6ee', tan: '#e59a9d', iris: '#a6f3c3', eye: '#111318', lid: '#c9cfdd' });
+KINDS.white = coat({ fur: '#f6f4f1', furDeep: '#c4c8d3', mark: '#d3d6df', dark: '#dfe2ea', darkFar: '#d3d7e1', belly: '#ffffff', cream: '#ffffff', tan: '#f6b6b8', iris: '#86c5ee', eye: '#20242e', outline: '#aeb5c4', pad: '#f0a3a2' });
+const NAMES = { cat: 'Grey cat', black: 'Black cat', white: 'White cat', panda: 'Red panda' };
 let K = KINDS.cat, COL = K.col;
 function setKind(n) { K = KINDS[n] || KINDS.cat; COL = K.col; }
 const TUNES = ['head', 'eyes', 'gap', 'ears', 'legs', 'body', 'tail'], BASE = {};
 for (const n in KINDS) { const k = KINDS[n]; BASE[n] = JSON.parse(JSON.stringify({ head: k.head, hr: k.hr, ear: k.ear, eyes: k.eyes, muzzle: k.muzzle, nose: k.nose, rise: k.rise, body: k.body, neck: k.neck, len: k.tail.len })); }
 function tune(n, t = {}) {
+  if (n === 'cat') { tune('black', t); tune('white', t); }             // all cats share one shape
   const k = KINDS[n], b = BASE[n], v = x => t[x] || 1, by = (a, m) => a.map(q => q * m), h = v('head'); if (!k) return;
   k.head = by(b.head, h); k.hr = b.hr * h; k.muzzle = by(b.muzzle, h); k.nose = by(b.nose, h);
   k.eyes = [b.eyes[0] * v('gap'), b.eyes[1], b.eyes[2] * v('eyes'), b.eyes[3] * v('eyes')];
@@ -506,7 +512,7 @@ function drawPanda(out, o) {
       } else {
         const dir = lerp(-1, 1, smooth(p.happy)), a = [];
         for (let i = 0; i <= 10; i++) { const x = -1 + i / 5; a.push([x * .165, dir * (.085 * (1 - x * x) - .03)]); }
-        line(head, az, el - .02, 0, a, COL.eye, .055);
+        line(head, az, el - .02, 0, a, COL.lid || COL.eye, .055);
       }
     }
   };
@@ -557,5 +563,5 @@ function drawPanda(out, o) {
   return { headX: X + headP.x, headY: Y + headP.y, headR: S, paws: fz2 };
 }
 
-window.Rig = { core: { frame, at, mix3, curve, layer, TAIL_N, get K() { return K; } }, setKind, tune, TUNES, get kind() { return K === KINDS.panda ? 'panda' : 'cat'; }, get COL() { return COL; }, TAU, clamp, lerp, smooth, angDiff, SP, CP, STAND, POSES, addPurr, mixPose, strideOf, dutyOf, liftOf, gaitOffsets, newLag, stepLag, drawPanda };
+window.Rig = { core: { frame, at, mix3, curve, layer, TAIL_N, get K() { return K; } }, setKind, tune, TUNES, NAMES, get kind() { return Object.keys(KINDS).find(n => KINDS[n] === K); }, get shape() { return K === KINDS.panda ? 'panda' : 'cat'; }, get COL() { return COL; }, TAU, clamp, lerp, smooth, angDiff, SP, CP, STAND, POSES, addPurr, mixPose, strideOf, dutyOf, liftOf, gaitOffsets, newLag, stepLag, drawPanda };
 })();

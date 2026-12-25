@@ -18,8 +18,8 @@ if (cut.includes('id="bar"') || !cut.includes('main.js')) { console.error('Stopp
 fs.writeFileSync(path.join(out, 'index.html'), cut);
 
 // cover picture, drawn by the pet itself
-const cover = `const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#ebebeb'; g.fillRect(0, 0, 512, 512); Rig.setKind('cat'); Rig.tune('cat');
-  const h = 1.42; Rig.drawPanda(g, { pose: Object.assign({}, Rig.STAND, Rig.POSES.sit(.5)), heading: h, lag: Rig.newLag(h), S: 158, x: 292, y: 420, t: 0 }); window.__shot = c; return Rig.is3d();`;
+const cover = `const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#20242c'; g.fillRect(0, 0, 512, 512); Rig.tune('cat');
+  for (const [kind, x, y, S, h] of [['black', 402, 285, 88, 1.95], ['white', 118, 285, 88, 1.15], ['cat', 258, 470, 106, 1.5]]) { Rig.setKind(kind); Rig.drawPanda(g, { pose: Object.assign({}, Rig.STAND, Rig.POSES.sit(.5), { ty: 0, tw: -.3 }), heading: h, lag: Rig.newLag(h), S, x, y, t: 0, shadow: .55 }); } window.__shot = c; return Rig.is3d();`;
 execFileSync(process.execPath, [path.join(root, 'dev', 'run.mjs'), new URL('file:///' + path.join(root, 'sheet.html').replace(/\\/g, '/')).href, cover, path.join(out, 'preview.jpg')], { stdio: 'inherit' });
 
 const list = fs.readdirSync(out).map(f => [f, fs.statSync(path.join(out, f)).size]);

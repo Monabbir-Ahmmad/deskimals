@@ -20,7 +20,7 @@ const CLIPS = {
 };
 const DIRS = [['↖', 225], ['↑', 270], ['↗', 315], ['←', 180], null, ['→', 0], ['↙', 135], ['↓', 90], ['↘', 45]];
 const KEEP = 'pet-preview', saved = (() => { try { return JSON.parse(localStorage.getItem(KEEP)) || {}; } catch { return {}; } })();
-const V = { clip: 'Walk', t: 0, playing: true, deg: 45, speed: 1, bones: false, fps: [30, 60, 120, 240].includes(saved.fps) ? saved.fps : 60, tune: saved.tune || {}, flags: saved.flags || [] };
+const V = { clip: 'Walk', t: 0, playing: true, deg: 45, speed: 1, bones: false, dark: (saved.theme || 'dark') === 'dark', fps: [30, 60, 120, 240].includes(saved.fps) ? saved.fps : 60, tune: saved.tune || {}, flags: saved.flags || [] };
 const keep = o => { Object.assign(saved, o); try { localStorage.setItem(KEEP, JSON.stringify(saved)); } catch { /* private window */ } };
 // The pet is drawn live, so a clip can be sliced as finely as we like. shown() thins long clips out for the strips.
 const frames = c => Math.max(8, Math.round(CLIPS[c].dur * V.fps)), shown = c => Math.min(frames(c), MAX_SHOWN);
@@ -29,7 +29,7 @@ const nth = (c, i) => Math.round(i * frames(c) / shown(c));
 
 function draw(g, c, t, deg, x, y, S, bones) {
   const k = CLIPS[c], h = deg * Math.PI / 180 + (k.turn ? k.turn(t) : 0);
-  drawPanda(g, { pose: Object.assign({}, STAND, k.pose(t)), heading: h, lag: newLag(h), S, x, y, bones, t });
+  drawPanda(g, { pose: Object.assign({}, STAND, k.pose(t)), heading: h, lag: newLag(h), S, x, y, bones, t, shadow: V.dark ? .55 : .22 });
 }
 function fit(cv) { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return d; }
 
@@ -37,7 +37,7 @@ function fit(cv) { const r = cv.getBoundingClientRect(), d = Math.min(devicePixe
 const stage = $('stage'), sg = stage.getContext('2d');
 function drawStage() {
   const d = fit(stage), w = stage.width, h = stage.height, x = w / 2, y = h * .72, S = Math.min(w / 6.4, h / 4.9);
-  sg.clearRect(0, 0, w, h); sg.fillStyle = '#dedede'; sg.beginPath(); sg.ellipse(x, y, S * 2.2, S * 2.2 * Rig.SP, 0, 0, TAU); sg.fill();
+  sg.clearRect(0, 0, w, h); sg.fillStyle = V.dark ? '#2b303b' : '#dedede'; sg.beginPath(); sg.ellipse(x, y, S * 2.2, S * 2.2 * Rig.SP, 0, 0, TAU); sg.fill();
   const a = V.deg * Math.PI / 180; sg.fillStyle = '#e8736a'; sg.beginPath(); sg.ellipse(x + Math.cos(a) * S * 1.98, y + Math.sin(a) * S * 1.98 * Rig.SP, 5 * d, 3 * d, 0, 0, TAU); sg.fill();
   draw(sg, V.clip, V.t, V.deg, x, y, S, V.bones);
 }
@@ -76,6 +76,8 @@ for (const v of [30, 60, 120, 240]) add($('rates'), v + ' fps', b => { b.dataset
 document.querySelectorAll('[data-kind]').forEach(b => { b.onclick = () => { Rig.setKind(b.dataset.kind); keep({ kind: b.dataset.kind }); allStale(); sync(); }; });
 $('deg').oninput = e => turn(+e.target.value); $('scrub').oninput = e => { V.playing = false; V.t = timeOf(V.clip, +e.target.value); sync(); };
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('play').onclick = () => { V.playing = !V.playing; sync(); };
+const theme = () => { document.documentElement.classList.toggle('dark', V.dark); $('dark').setAttribute('aria-pressed', V.dark); };
+$('dark').onclick = () => { V.dark = !V.dark; keep({ theme: V.dark ? 'dark' : 'light' }); theme(); allStale(); }; theme();
 $('bones').onclick = () => { V.bones = !V.bones; allStale(); sync(); };
 let drag = null; stage.onpointerdown = e => { drag = [e.clientX, V.deg]; stage.setPointerCapture(e.pointerId); }; stage.onpointermove = e => { if (drag) turn(drag[1] - (e.clientX - drag[0]) * .6); }; stage.onpointerup = stage.onpointercancel = () => { drag = null; };
 
@@ -83,15 +85,15 @@ let drag = null; stage.onpointerdown = e => { drag = [e.clientX, V.deg]; stage.s
 const NAMES = { head: 'Head size', eyes: 'Eye size', gap: 'Eye distance', ears: 'Ear height', legs: 'Leg length', body: 'Body width', tail: 'Tail length' }, sliders = {};
 for (const k of Rig.TUNES) {
   const l = document.createElement('label'); l.innerHTML = `<span>${NAMES[k]}</span><input type="range" min="0.6" max="1.5" step="0.01"><output></output>`; $('tune').append(l); sliders[k] = l;
-  l.querySelector('input').oninput = e => { const n = Rig.kind; V.tune[n] = { ...V.tune[n], [k]: +e.target.value }; Rig.tune(n, V.tune[n]); showTune(); clearTimeout(turn.t); turn.t = setTimeout(() => { keep({ tune: V.tune }); allStale(); }, 150); };
+  l.querySelector('input').oninput = e => { const n = Rig.shape; V.tune[n] = { ...V.tune[n], [k]: +e.target.value }; Rig.tune(n, V.tune[n]); showTune(); clearTimeout(turn.t); turn.t = setTimeout(() => { keep({ tune: V.tune }); allStale(); }, 150); };
 }
-function showTune() { for (const k in sliders) { const v = (V.tune[Rig.kind] || {})[k] || 1; sliders[k].querySelector('input').value = v; sliders[k].querySelector('output').textContent = Math.round(v * 100) + '%'; } }
-$('reset').onclick = () => { delete V.tune[Rig.kind]; Rig.tune(Rig.kind); keep({ tune: V.tune }); showTune(); allStale(); };
+function showTune() { for (const k in sliders) { const v = (V.tune[Rig.shape] || {})[k] || 1; sliders[k].querySelector('input').value = v; sliders[k].querySelector('output').textContent = Math.round(v * 100) + '%'; } }
+$('reset').onclick = () => { delete V.tune[Rig.shape]; Rig.tune(Rig.shape); keep({ tune: V.tune }); showTune(); allStale(); };
 for (const n in V.tune) Rig.tune(n, V.tune[n]);
 
 /* marking views that look wrong */
 function listFlags() {
-  $('flags').replaceChildren(...V.flags.map((q, i) => { const li = document.createElement('li'); add(li, `${q.kind === 'panda' ? 'Panda' : 'Cat'}: ${q.clip}, ${q.deg}°, ${q.t.toFixed(2)} s`, b => { b.onclick = () => { Rig.setKind(q.kind); V.deg = q.deg; pick(q.clip, Math.min(frames(q.clip) - 1, Math.floor(q.t / CLIPS[q.clip].dur * frames(q.clip)))); allStale(); }; }); add(li, 'Remove', b => { b.onclick = () => { V.flags.splice(i, 1); keep({ flags: V.flags }); listFlags(); }; }); return li; }));
+  $('flags').replaceChildren(...V.flags.map((q, i) => { const li = document.createElement('li'); add(li, `${Rig.NAMES[q.kind]}: ${q.clip}, ${q.deg}°, ${q.t.toFixed(2)} s`, b => { b.onclick = () => { Rig.setKind(q.kind); V.deg = q.deg; pick(q.clip, Math.min(frames(q.clip) - 1, Math.floor(q.t / CLIPS[q.clip].dur * frames(q.clip)))); allStale(); }; }); add(li, 'Remove', b => { b.onclick = () => { V.flags.splice(i, 1); keep({ flags: V.flags }); listFlags(); }; }); return li; }));
 }
 $('flag').onclick = () => { V.playing = false; V.flags.push({ kind: Rig.kind, clip: V.clip, deg: V.deg, t: +V.t.toFixed(3) }); keep({ flags: V.flags }); listFlags(); sync(); };
 

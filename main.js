@@ -6,7 +6,7 @@ const { TAU, clamp, lerp, smooth, angDiff, SP, STAND, POSES, mixPose, strideOf, 
 const fg = document.getElementById('fg'), g = fg.getContext('2d'), toy = document.getElementById('toy'), tg = toy.getContext('2d');
 const PET = { l: 5, r: 5.4, t: 5, b: 2.6 }, TOY = { l: 2.7, r: 2.7, t: 1.9, b: 1.6 };            // how far each patch reaches, in units
 const inWE = typeof window.wallpaperRegisterAudioListener === 'function';
-const cfg = { size: 1, speed: 1, music: true, bones: false, yarn: true, calm: true, fps: 0 };
+const cfg = { size: 1, speed: 1, music: true, bones: false, yarn: true, calm: true, theme: 'dark', custom: '#ebebeb', fps: 0 };
 const rand = (a, b) => a + Math.random() * (b - a), FRONT = Math.PI / 2;
 
 let W = 1, H = 1, S = 60, dpr = 1, T = 0, paused = false, yarn = null, toyLook = null;
@@ -58,12 +58,13 @@ function walkFeet(dt) {
 }
 
 /* ---------- layout ---------- */
+function ground() { Scene.setGround(cfg.theme, cfg.custom); document.body.style.background = Scene.ground; toyLook = null; }
 function resize() {
   const ox = W > 1 ? A.x * S / W : .5, oz = W > 1 ? A.z * S * SP / H : .6, yo = yarn ? [yarn.x * S / W, yarn.z * S * SP / H] : [.74, .72];
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   W = Math.max(1, Math.round(innerWidth * dpr)); H = Math.max(1, Math.round(innerHeight * dpr)); S = clamp(Math.min(H, W * .8) * .058 * cfg.size, 18, 260);
   for (const [c, m] of [[fg, PET], [toy, TOY]]) { c.width = Math.ceil((m.l + m.r) * S); c.height = Math.ceil((m.t + m.b) * S); c.style.width = c.width / dpr + 'px'; c.style.height = c.height / dpr + 'px'; }
-  Scene.S = S; document.body.style.background = Scene.ground; toyLook = null;
+  Scene.S = S; ground();
   A.x = ox * W / S; A.z = oz * H / (S * SP); plantFeet(); yarn = Scene.newYarn(yo[0] * W / S, yo[1] * H / (S * SP));
 }
 const bounds = (m = 1) => ({ x0: 1.2 * m, x1: W / S - 1.2 * m, z0: 1.9 * m / SP, z1: (H / S - .5 * m) / SP });
@@ -187,7 +188,7 @@ function patch(c, q, m, x, y) {
 }
 function draw() {
   patch(fg, g, PET, A.x * S, A.z * SP * S);
-  A.head = drawPanda(g, { pose: A.view || A.pose, heading: A.h, lag: A.lag, S, x: A.x * S, y: A.z * SP * S, bones: cfg.bones, t: T }) || A.head;
+  A.head = drawPanda(g, { pose: A.view || A.pose, heading: A.h, lag: A.lag, S, x: A.x * S, y: A.z * SP * S, bones: cfg.bones, t: T, shadow: Scene.shadow }) || A.head;
   const k = A.state === 'flop' ? smooth(A.st / .3) * (1 - smooth((A.st - 1.5) / .35)) : 0; if (k > .02) Scene.drawStars(g, A.head.headX, A.head.headY - S * .85, T, k);
   Scene.drawFx(g);
   // the yarn is only redrawn when it has moved
@@ -248,7 +249,8 @@ window.wallpaperPropertyListener = {
     if (p.animal) Rig.setKind(p.animal.value);
     if (p.petsize) { cfg.size = +p.petsize.value; again = true; }
     if (p.petspeed) cfg.speed = +p.petspeed.value;
-    if (p.schemecolor) { Scene.ground = toHex(p.schemecolor.value); again = true; }
+    if (p.theme) { cfg.theme = p.theme.value; ground(); }
+    if (p.schemecolor) { cfg.custom = toHex(p.schemecolor.value); ground(); }
     if (p.yarn) cfg.yarn = p.yarn.value;
     if (p.calmrest) cfg.calm = p.calmrest.value;
     if (p.dancetomusic) cfg.music = p.dancetomusic.value;
@@ -273,6 +275,8 @@ const keep = o => { Object.assign(saved, o); try { localStorage.setItem(KEEP, JS
 if (bar && !inWE) {
   const pick = k => { Rig.setKind(k); bar.querySelectorAll('[data-kind]').forEach(q => q.setAttribute('aria-pressed', q.dataset.do === k)); keep({ kind: k }); };
   pick(saved.kind || 'cat');
+  const dark = document.getElementById('dark'), theme = t => { cfg.theme = t; ground(); dark.setAttribute('aria-pressed', t === 'dark'); keep({ theme: t }); };
+  theme(saved.theme || 'dark'); dark.addEventListener('click', () => theme(cfg.theme === 'dark' ? 'light' : 'dark'));
   for (const k in saved.tune || {}) Rig.tune(k, saved.tune[k]);
   const lim = document.getElementById('limit'); if (saved.limit != null) lim.value = saved.limit; cfg.fps = +lim.value; lim.addEventListener('change', () => { cfg.fps = +lim.value; due = 0; keep({ limit: +lim.value }); });
   for (const k of ['size', 'speed']) {
@@ -284,7 +288,7 @@ if (inWE || !bar) { if (bar) bar.remove(); } else bar.addEventListener('click', 
   wake(); const b = e.target.closest('button'); if (!b) return; const k = b.dataset.do;
   if (k === 'bones') { cfg.bones = !cfg.bones; b.setAttribute('aria-pressed', cfg.bones); }
   else if (b.hasAttribute('data-kind')) { Rig.setKind(k); bar.querySelectorAll('[data-kind]').forEach(q => q.setAttribute('aria-pressed', q === b)); keep({ kind: k }); }
-  else ACTS[k]();
+  else if (ACTS[k]) ACTS[k]();
 });
 
 resize(); setPause(false);

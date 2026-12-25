@@ -20,7 +20,7 @@ uniform vec3 FT[4]; uniform vec4 LEG[4];                              // paws; s
 uniform vec3 PF, PU, PS, EN[2], EW[2];                               // paw axes, ear front and side directions
 uniform vec3 HIP, SPN, DOR, SID; uniform float SLEN;                  // spine
 uniform vec4 EYE, FACE, LOOK;                                         // az el a b | open happy dizzy mouth | gx gy pupil time
-uniform vec3 cFur, cDeep, cMark, cPaw, cCream, cTan, cEye, cIris, cMouth, cTongue, cPad, cNose, cBelly, cOut;
+uniform vec3 cFur, cDeep, cMark, cPaw, cCream, cTan, cEye, cIris, cMouth, cTongue, cPad, cNose, cBelly, cOut, cLid;
 uniform vec4 BEL; uniform float TIP, TLEN; uniform int PANDA;   // tail: where the tip colour starts (0..9), length of one ninth
 uniform vec2 ORG; uniform vec3 VIEW;                                  // origin in pixels | pixels per unit, z range
 uniform ivec4 LOOPS;                                                   // 90 steps, 2 paint passes, 4 legs, 3 pieces per leg: sent in so loops are not unrolled
@@ -79,7 +79,7 @@ vec3 face(vec3 p, vec3 col) {
       else { col = mix(col, cEye, edge(oval(e, ab) * R)); float g = smoothstep(.35, .75, o); col = mix(col, vec3(1.), edge(oval(e - vec2(-.05, .085 * o), vec2(.060, .066) * g) * R) * step(.01, g)); col = mix(col, vec3(1.), .8 * edge(oval(e - vec2(.06, -.085 * o), vec2(.028, .030) * g) * R) * step(.01, g)); }
     } else { // closed: a soft arc, up when happy
       float x = e.x / (EYE.z * .92), dir = mix(-1., 1., smoothstep(0., 1., FACE.y)), y = dir * (EYE.w * .42 * (1. - x * x) - .03), sl = dir * EYE.w * .84 * x / (EYE.z * .92);
-      float dd = abs(e.y + .02 - y) / sqrt(1. + sl * sl); vec2 en = vec2((abs(x) - 1.) * EYE.z * .92, e.y + .02 + dir * .03); if (abs(x) > 1.) dd = length(en); col = mix(col, cEye, edge((dd - .034) * R));
+      float dd = abs(e.y + .02 - y) / sqrt(1. + sl * sl); vec2 en = vec2((abs(x) - 1.) * EYE.z * .92, e.y + .02 + dir * .03); if (abs(x) > 1.) dd = length(en); col = mix(col, cLid, edge((dd - .034) * R));
     }
   }
   return col;
@@ -172,7 +172,7 @@ function ready() {
 }
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), v3 = (n, v) => gl.uniform3f(U[n], v[0], v[1], v[2]);
 const unit = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const fa = new Float32Array(NP * 4), fb = new Float32Array(NP * 4), fk = new Float32Array(NP), PAINT = ['Fur:fur', 'Deep:furDeep', 'Mark:mark', 'Paw:dark', 'Cream:cream', 'Tan:tan', 'Eye:eye', 'Iris:iris', 'Mouth:mouth', 'Tongue:tongue', 'Pad:pad', 'Nose:nose', 'Belly:belly', 'Out:outline'].map(q => q.split(':'));
+const fa = new Float32Array(NP * 4), fb = new Float32Array(NP * 4), fk = new Float32Array(NP), PAINT = ['Fur:fur', 'Deep:furDeep', 'Mark:mark', 'Paw:dark', 'Cream:cream', 'Tan:tan', 'Eye:eye', 'Iris:iris', 'Mouth:mouth', 'Tongue:tongue', 'Pad:pad', 'Nose:nose', 'Belly:belly', 'Out:outline', 'Lid:lid'].map(q => q.split(':'));
 
 function draw3d(out, o) {
   if (!ready()) return null;                                           // still being built: draw nothing yet
@@ -230,7 +230,7 @@ function draw3d(out, o) {
   /* shadow: every part dropped onto the ground, then blurred */
   const q4 = .25, sz = Math.ceil(S * 10 * q4), sA = layer('shA', sz, sz), sB = layer('shB', sz, sz), a = sA.g, cx = sz / 2, cy = sz * .6; a.fillStyle = '#000';
   for (const [v, r] of world) { a.beginPath(); a.ellipse(cx + (v[0] + v[1] * .42) * S * q4, cy + (v[2] - v[1] * .10) * SP * S * q4, r * .95 * S * q4, r * SP * S * q4, 0, 0, TAU); a.fill(); }
-  sB.g.filter = `blur(${Math.max(1, S * .10 * q4)}px)`; sB.g.drawImage(sA, 0, 0); sB.g.filter = 'none'; out.save(); out.globalAlpha = .22; out.drawImage(sB, o.x - cx / q4, o.y - cy / q4, sz / q4, sz / q4); out.restore();
+  sB.g.filter = `blur(${Math.max(1, S * .10 * q4)}px)`; sB.g.drawImage(sA, 0, 0); sB.g.filter = 'none'; out.save(); out.globalAlpha = o.shadow == null ? .22 : o.shadow; out.drawImage(sB, o.x - cx / q4, o.y - cy / q4, sz / q4, sz / q4); out.restore();
 
   /* the pet */
   if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, Math.ceil(w / 256) * 256); cv.height = Math.max(cv.height, Math.ceil(h / 256) * 256); }
@@ -240,7 +240,7 @@ function draw3d(out, o) {
   gl.uniform3fv(U.FT, ft); gl.uniform4fv(U.LEG, lg); v3('PF', cam(HFr.f)); v3('PU', cam(HFr.u)); v3('PS', cam(HFr.s)); gl.uniform3fv(U.EN, earN.flat()); gl.uniform3fv(U.EW, earW.flat());
   const sp = [0, 1, 2].map(i => chest[i] - hip[i]), sl = Math.hypot(...sp) || 1; v3('HIP', cam(hip)); v3('SPN', cam(sp.map(q => q / sl))); v3('DOR', cam(belly.map(q => -q))); v3('SID', cam(HFr.s)); gl.uniform1f(U.SLEN, sl);
   gl.uniform4f(U.EYE, ...K.eyes); gl.uniform4f(U.FACE, p.eye, p.happy, p.dz, p.mouth); gl.uniform4f(U.LOOK, p.gx || 0, p.gy || 0, K.pupil, o.t || 0); const bib = K.peek ? 1 : smooth((Math.max(p.flu, p.fru) - 1) / .5); gl.uniform4f(U.BEL, K.tummy[0], Math.max(.001, K.tummy[1] * bib), Math.max(.001, K.tummy[2] * bib), 0); gl.uniform1f(U.TIP, K.tail.tip); gl.uniform1f(U.TLEN, TL * 3); gl.uniform1i(U.PANDA, K.flat ? 0 : 1);
-  for (const [u, k] of PAINT) if (U['c' + u]) v3('c' + u, rgb(K.col[k] || K.col.furDeep));
+  for (const [u, k] of PAINT) if (U['c' + u]) v3('c' + u, rgb(K.col[k] || (k === 'lid' ? K.col.eye : K.col.furDeep)));
   gl.uniform4i(U.LOOPS, 90, 2, 4, 3); gl.uniform2i(U.COUNT, CORE, NP); gl.uniform2f(U.ORG, o.x - X, h - (o.y - Y)); gl.uniform3f(U.VIEW, S, z1 + .15, z0 - .05); gl.drawArrays(gl.TRIANGLES, 0, 3);
   out.drawImage(cv, 0, cv.height - h, w, h, X, Y, w, h);
 

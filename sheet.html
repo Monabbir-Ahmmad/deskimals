@@ -6,6 +6,8 @@
 <title>Pet sprite sheet</title>
 <style>
   :root { --bg: #ebebeb; --ink: #20242e; --soft: #5b6270; --card: #fffaf0; --hot: #e8736a; --line: #d6d6d6; }
+  :root.dark { --bg: #20242c; --ink: #eceef3; --soft: #a4abba; --card: #333947; --line: #3a4150; }
+  :root.dark button:hover, :root.dark a.b:hover { background: #414858; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
   header, main { max-width: 1320px; margin: 0 auto; padding: 0 24px; }
@@ -14,7 +16,7 @@
   h2 { font-size: 14px; margin: 0 0 8px; }
   button, a.b { font: 600 13px/1 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--card); border: 0; border-radius: 99px; padding: 10px 14px; cursor: pointer; text-decoration: none; }
   button:hover, a.b:hover { background: #fff; }
-  button[aria-pressed=true] { background: var(--ink); color: var(--card); }
+  button[aria-pressed=true], :root.dark button[aria-pressed=true] { background: var(--hot); color: #20242e; }
   :focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
   .top { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 460px); gap: 32px; padding: 16px 0 24px; align-items: center; }
   #stage { width: 100%; height: 440px; display: block; cursor: ew-resize; touch-action: none; }
@@ -45,7 +47,10 @@
   <h1>Pet sprite sheet</h1>
   <a class="b" href="index.html">Play</a>
   <button data-kind="cat">Grey cat</button>
+  <button data-kind="black">Black cat</button>
+  <button data-kind="white">White cat</button>
   <button data-kind="panda">Red panda</button>
+  <button id="dark">Dark</button>
 </header>
 <main>
   <div class="top">
