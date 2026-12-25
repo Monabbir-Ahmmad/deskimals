@@ -11,7 +11,8 @@ Open `index.html` in a browser. There is nothing to install or build. `sheet.htm
 | You want to change | Look in |
 |---|---|
 | Colours, proportions, skeleton, poses | `src/rig.js` |
-| The penguin: its body, colours and moves | `src/penguin.js` |
+| The fox and the dogs | `src/dogs.js` |
+| The penguin and the chicken, with their own moves | `src/penguin.js`, `src/chicken.js` |
 | How the body is drawn in 3D | `src/pet3d.js` |
 | Behaviour, mouse, music | `src/main.js` |
 | Yarn, background, hearts, stars | `src/scene.js` |
@@ -24,12 +25,11 @@ Open `index.html` in a browser. There is nothing to install or build. `sheet.htm
 
 1. In `src/rig.js`, add a line next to `KINDS.black`, for example `KINDS.ginger = coat({ fur: '#e08a3c', ... })`.
 2. Add its name to `NAMES` just below.
-3. Add a button to `index.html` and `sheet.html`, next to the other animals.
-4. Add it to the `animal` options in `wallpaper/project.json`, so it appears in Wallpaper Engine.
+3. Add it to the `animal` options in `wallpaper/project.json`, so it appears in Wallpaper Engine.
 
 ## Add a new kind of animal
 
-A new kind of animal, such as another bird or a fish, gets its own file with its body, colours and moves. `src/penguin.js` is a good example to start from. Add the file to `index.html`, `sheet.html` and the list in `dev/package.mjs`, then follow steps 3 and 4 above. Open an issue first so we can plan it together.
+A new kind of animal, such as another bird or a fish, gets its own file with its body, colours and moves. Another dog is only a few lines in `src/dogs.js`. For something with its own moves, start from `src/chicken.js`. Add a new file to `index.html`, `sheet.html` and the list in `dev/package.mjs`, and the animal to the `animal` options in `wallpaper/project.json`. It joins the menus and the group picture by itself. Open an issue first so we can plan it together.
 
 ## Before you open a pull request
 
@@ -56,7 +56,7 @@ After every merge that changes the wallpaper, GitHub prepares the next release b
 To publish it, open [Releases](https://github.com/Monabbir-Ahmmad/deskimals/releases), press the pencil next to the draft, then **Publish release**.
 
 - What's new is made from the pull request titles, so give them clear names.
-- A title that starts with "Add" raises the middle number (0.3.0 to 0.4.0). Anything else raises the last one (0.3.0 to 0.3.1).
+- A title that starts with "Add" raises the middle number (0.1.0 to 0.2.0). Anything else raises the last one (0.1.0 to 0.1.1).
 - Changes that don't touch the wallpaper, such as this guide, don't cause a release.
 
 If the animals look different, first run `node dev/package.mjs --cover` (cover picture) and `node dev/pictures.mjs` (README pictures), then commit the results.

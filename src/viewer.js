@@ -56,7 +56,7 @@ function drawCell(c, i) { const { cv, g } = strips[c], rows = Math.ceil(shown(c)
 const press = (box, on) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', on(b)));
 function sync() {
   press($('clips'), b => b.textContent === V.clip); press($('dirs'), b => +b.dataset.deg === V.deg); press($('speeds'), b => +b.dataset.v === V.speed); press($('rates'), b => +b.dataset.v === V.fps);
-  document.querySelectorAll('[data-kind]').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === Rig.kind));
+  $('kind').value = Rig.kind;
   showTune(); $('bones').setAttribute('aria-pressed', V.bones); $('play').textContent = V.playing ? 'Pause' : 'Play'; $('deg').value = V.deg; $('angle').textContent = V.deg + '°'; frameLabel();
 }
 function frameLabel() { const f = frameOf(V.clip); $('count').textContent = `Frame ${f + 1} of ${frames(V.clip)}, ${CLIPS[V.clip].dur.toFixed(2)} s`; $('scrub').max = frames(V.clip) - 1; $('scrub').value = f; }
@@ -73,7 +73,7 @@ for (const c in CLIPS) {
 for (const d of DIRS) d ? add($('dirs'), d[0], b => { b.dataset.deg = d[1]; b.setAttribute('aria-label', `Face ${d[1]} degrees`); b.onclick = () => turn(d[1]); }) : $('dirs').append(document.createElement('span'));
 for (const v of [.1, .25, .5, 1]) add($('speeds'), v + 'x', b => { b.dataset.v = v; b.onclick = () => { V.speed = v; sync(); }; });
 for (const v of [30, 60, 120, 240]) add($('rates'), v + ' fps', b => { b.dataset.v = v; b.onclick = () => { V.fps = v; keep({ fps: v }); allStale(); sync(); }; });
-document.querySelectorAll('[data-kind]').forEach(b => { b.onclick = () => { Rig.setKind(b.dataset.kind); keep({ kind: b.dataset.kind }); allStale(); sync(); }; });
+Rig.fillMenu($('kind')); $('kind').onchange = () => { Rig.setKind($('kind').value); keep({ kind: Rig.kind }); allStale(); sync(); };
 $('deg').oninput = e => turn(+e.target.value); $('scrub').oninput = e => { V.playing = false; V.t = timeOf(V.clip, +e.target.value); sync(); };
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('play').onclick = () => { V.playing = !V.playing; sync(); };
 const theme = () => { document.documentElement.classList.toggle('dark', V.dark); $('dark').setAttribute('aria-pressed', V.dark); };

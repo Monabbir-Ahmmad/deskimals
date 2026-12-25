@@ -68,12 +68,40 @@
             "value": "white"
           },
           {
+            "label": "Shiba",
+            "value": "shiba"
+          },
+          {
+            "label": "Husky",
+            "value": "husky"
+          },
+          {
+            "label": "Corgi",
+            "value": "corgi"
+          },
+          {
+            "label": "Beagle",
+            "value": "beagle"
+          },
+          {
+            "label": "Dalmatian",
+            "value": "dalmatian"
+          },
+          {
+            "label": "Fox",
+            "value": "fox"
+          },
+          {
             "label": "Red panda",
             "value": "panda"
           },
           {
             "label": "Penguin",
             "value": "penguin"
+          },
+          {
+            "label": "Chicken",
+            "value": "chicken"
           }
         ],
         "value": "cat"

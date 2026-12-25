@@ -39,7 +39,13 @@ const TUNES = ['head', 'eyes', 'gap', 'ears', 'legs', 'body', 'tail'], BASE = {}
 const remember = n => { const k = KINDS[n]; BASE[n] = JSON.parse(JSON.stringify({ head: k.head, hr: k.hr, ear: k.ear, eyes: k.eyes, muzzle: k.muzzle, nose: k.nose, rise: k.rise, body: k.body, neck: k.neck, len: k.tail.len })); };
 for (const n in KINDS) remember(n);
 // Animals with their own file call this. They can bring their own moves (poses), steps (stride, duty, liftFoot, offsets) and resting places for the feet (home).
-function addKind(n, label, kind) { KINDS[n] = kind; NAMES[n] = label; remember(n); }
+const ADDED = new Set();
+// Fills a menu with every animal, grouped. Animals say which group they belong to.
+const GROUPS = { cat: 'Cats', black: 'Cats', white: 'Cats', panda: 'Wild animals' };
+function fillMenu(menu) {
+  for (const g of ['Cats', 'Dogs', 'Wild animals', 'Birds']) { const box = document.createElement('optgroup'); box.label = g; for (const n in NAMES) if ((KINDS[n].group || GROUPS[n]) === g) box.append(new Option(NAMES[n], n)); menu.append(box); }
+}
+function addKind(n, label, kind) { ADDED.add(n); KINDS[n] = kind; NAMES[n] = label; remember(n); }
 function tune(n, t = {}) {
   if (n === 'cat') { tune('black', t); tune('white', t); }             // all cats share one shape
   const k = KINDS[n], b = BASE[n], v = x => t[x] || 1, by = (a, m) => a.map(q => q * m), h = v('head'); if (!k) return;
@@ -179,7 +185,14 @@ const POSES = {
   }
 };
 
-for (const n in POSES) { const cat = POSES[n]; POSES[n] = (t, c) => (K.poses ? K.poses[n] : cat)(t, c); }   // animals with their own moves use those
+// Animals with their own moves use those. The others move like the cats, but may carry their tail differently (tail.fix) or wag it.
+const WAG = { sit: t => smooth(Math.sin(t * .9) * 2), dance: () => 1, armsUp: () => 1, petted: () => 1, paw: () => .5, move: (t, c) => .25 + .3 * (c.purrK || 0) };
+for (const n in POSES) {
+  const cat = POSES[n]; POSES[n] = (t, c) => {
+    if (K.poses) return K.poses[n](t, c); const o = cat(t, c), x = n !== 'sleep' && K.tail.fix;
+    if (x) { [o.tb, o.tc, o.tq] = x; o.ty *= x[3]; o.tw *= x[4]; } if (K.wag && WAG[n]) o.ty += K.wag * Math.sin(t * 13) * WAG[n](t, c); return o;
+  };
+}
 
 const FEET = ['fl', 'fr', 'hl', 'hr'], STEP = [.0, .16, .30, .42];
 // k runs 0..1 in time. Paws that stay on the ground step across one by one; everything else eases together.
@@ -572,5 +585,5 @@ function drawPanda(out, o) {
   return { headX: X + headP.x, headY: Y + headP.y, headR: S, paws: fz2 };
 }
 
-window.Rig = { core: { frame, at, mix3, curve, layer, footCycle, TAIL_N, get K() { return K; } }, setKind, addKind, tune, TUNES, NAMES, get kind() { return Object.keys(KINDS).find(n => KINDS[n] === K); }, get shape() { return K.bird ? Rig.kind : K === KINDS.panda ? 'panda' : 'cat'; }, get COL() { return COL; }, TAU, clamp, lerp, smooth, angDiff, SP, CP, STAND, POSES, addPurr, mixPose, strideOf, dutyOf, liftOf, gaitOffsets, newLag, stepLag, drawPanda };
+window.Rig = { core: { frame, at, mix3, curve, layer, footCycle, TAIL_N, get K() { return K; } }, setKind, addKind, fillMenu, tune, TUNES, NAMES, get kind() { return Object.keys(KINDS).find(n => KINDS[n] === K); }, get shape() { const n = Rig.kind; return n === 'panda' || ADDED.has(n) ? n : 'cat'; }, get COL() { return COL; }, TAU, clamp, lerp, smooth, angDiff, SP, CP, STAND, POSES, addPurr, mixPose, strideOf, dutyOf, liftOf, gaitOffsets, newLag, stepLag, drawPanda };
 })();

@@ -29,11 +29,7 @@
 <!-- preview only -->
 <div id="bar">
   <div>
-    <button data-do="cat" data-kind aria-pressed="true">Grey cat</button>
-    <button data-do="black" data-kind aria-pressed="false">Black cat</button>
-    <button data-do="white" data-kind aria-pressed="false">White cat</button>
-    <button data-do="panda" data-kind aria-pressed="false">Red panda</button>
-    <button data-do="penguin" data-kind aria-pressed="false">Penguin</button>
+    <label>Animal <select id="kind"></select></label>
     <button id="dark" aria-pressed="true">Dark</button>
     <label>Size <input id="size" type="range" min="0.4" max="2" step="0.05" value="1"><output></output></label>
     <label>Speed <input id="speed" type="range" min="0.4" max="2" step="0.05" value="1"><output></output></label>
@@ -55,7 +51,9 @@
 </div>
 <!-- end preview only -->
 <script src="src/rig.js"></script>
+<script src="src/dogs.js"></script>
 <script src="src/penguin.js"></script>
+<script src="src/chicken.js"></script>
 <script src="src/pet3d.js"></script>
 <script src="src/scene.js"></script>
 <script src="src/main.js"></script>
