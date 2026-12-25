@@ -17,22 +17,24 @@ An interactive wallpaper for [Wallpaper Engine](https://www.wallpaperengine.io).
 
 <table>
   <tr>
-    <td width="33%" align="center"><img src="media/swipe.webp" alt="A black cat swiping with its paws"><br><b>Swipe</b><br>when you click</td>
-    <td width="33%" align="center"><img src="media/yarn.webp" alt="A white cat batting a ball of yarn"><br><b>Play with yarn</b><br>when you drag and throw it</td>
+    <td width="33%" align="center"><img src="media/swipe.webp" alt="A fox swiping with its paws"><br><b>Swipe</b><br>when you click</td>
+    <td width="33%" align="center"><img src="media/yarn.webp" alt="A corgi batting a ball of yarn"><br><b>Play with yarn</b><br>when you drag and throw it</td>
     <td width="33%" align="center"><img src="media/purr.webp" alt="A grey cat purring, with little hearts"><br><b>Purr</b><br>when you shake the mouse gently</td>
   </tr>
   <tr>
     <td width="33%" align="center"><img src="media/dizzy.webp" alt="A red panda spinning and falling over, seeing stars"><br><b>Get dizzy</b><br>when you shake it hard</td>
-    <td width="33%" align="center"><img src="media/dance.webp" alt="A white cat dancing"><br><b>Dance</b><br>when you play music</td>
-    <td width="33%" align="center"><img src="media/nap.webp" alt="A black cat asleep, curled up"><br><b>Nap</b><br>when you leave them alone</td>
+    <td width="33%" align="center"><img src="media/dance.webp" alt="A chicken dancing"><br><b>Dance</b><br>when you play music</td>
+    <td width="33%" align="center"><img src="media/nap.webp" alt="A husky asleep, curled up"><br><b>Nap</b><br>when you leave them alone</td>
   </tr>
 </table>
 
+## Pick your animal
+
+<img src="media/animals.png" width="100%" alt="All animals sitting together: three cats, five dogs, a red panda, a fox, a penguin and a chicken">
+
+Some have moves of their own. The chicken pecks and flaps, and the penguin waddles, then slides on its belly when you make it hurry:
+
 <img src="media/penguin.webp" width="100%" alt="A penguin waddling after the mouse, then diving onto its belly to slide across the screen">
-
-The penguin waddles, and slides on its belly when you make it hurry.
-
-You can pick a grey cat, a black cat, a white cat, a red panda or a penguin. More birds and fish are planned.
 
 ## Install
 
@@ -47,7 +49,7 @@ You can pick a grey cat, a black cat, a white cat, a red panda or a penguin. Mor
 
 | Setting | What it does |
 |---|---|
-| Animal | Grey cat, black cat, white cat, red panda or penguin |
+| Animal | Three cats, five dogs, a fox, a red panda, a penguin or a chicken |
 | Background | Dark, light or your own colour |
 | Size and speed | From half to double |
 | Frame rate | 30, 60 or 90. It starts at 60 |

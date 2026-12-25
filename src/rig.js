@@ -40,6 +40,11 @@ const remember = n => { const k = KINDS[n]; BASE[n] = JSON.parse(JSON.stringify(
 for (const n in KINDS) remember(n);
 // Animals with their own file call this. They can bring their own moves (poses), steps (stride, duty, liftFoot, offsets) and resting places for the feet (home).
 const ADDED = new Set();
+// Fills a menu with every animal, grouped. Animals say which group they belong to.
+const GROUPS = { cat: 'Cats', black: 'Cats', white: 'Cats', panda: 'Wild animals' };
+function fillMenu(menu) {
+  for (const g of ['Cats', 'Dogs', 'Wild animals', 'Birds']) { const box = document.createElement('optgroup'); box.label = g; for (const n in NAMES) if ((KINDS[n].group || GROUPS[n]) === g) box.append(new Option(NAMES[n], n)); menu.append(box); }
+}
 function addKind(n, label, kind) { ADDED.add(n); KINDS[n] = kind; NAMES[n] = label; remember(n); }
 function tune(n, t = {}) {
   if (n === 'cat') { tune('black', t); tune('white', t); }             // all cats share one shape
@@ -580,5 +585,5 @@ function drawPanda(out, o) {
   return { headX: X + headP.x, headY: Y + headP.y, headR: S, paws: fz2 };
 }
 
-window.Rig = { core: { frame, at, mix3, curve, layer, footCycle, TAIL_N, get K() { return K; } }, setKind, addKind, tune, TUNES, NAMES, get kind() { return Object.keys(KINDS).find(n => KINDS[n] === K); }, get shape() { const n = Rig.kind; return n === 'panda' || ADDED.has(n) ? n : 'cat'; }, get COL() { return COL; }, TAU, clamp, lerp, smooth, angDiff, SP, CP, STAND, POSES, addPurr, mixPose, strideOf, dutyOf, liftOf, gaitOffsets, newLag, stepLag, drawPanda };
+window.Rig = { core: { frame, at, mix3, curve, layer, footCycle, TAIL_N, get K() { return K; } }, setKind, addKind, fillMenu, tune, TUNES, NAMES, get kind() { return Object.keys(KINDS).find(n => KINDS[n] === K); }, get shape() { const n = Rig.kind; return n === 'panda' || ADDED.has(n) ? n : 'cat'; }, get COL() { return COL; }, TAU, clamp, lerp, smooth, angDiff, SP, CP, STAND, POSES, addPurr, mixPose, strideOf, dutyOf, liftOf, gaitOffsets, newLag, stepLag, drawPanda };
 })();

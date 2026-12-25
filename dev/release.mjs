@@ -15,7 +15,7 @@ const files = d => fs.readdirSync(d, { recursive: true }).map(f => String(f).rep
 const same = files(old).join() === files(now).join() && files(now).every(f => read(old, f) === read(now, f));
 if (same) { console.log(`Nothing to release: the wallpaper is the same as in ${since}.`); process.exit(); }
 
-// What's new: the titles of the merged pull requests that touched the wallpaper. A title that starts with "Add" makes it 0.4.0, anything else 0.3.1.
+// What's new: the titles of the merged pull requests that touched the wallpaper. A title that starts with "Add" raises the middle number, anything else the last one.
 const log = (...paths) => run('git', ['log', '--reverse', '--format=%s', `${since}..HEAD`, '--', ...paths]).split('\n').filter(Boolean), touched = log('src', ':!src/viewer.js', 'index.html', 'wallpaper', 'LICENSE', 'dev/package.mjs'), news = touched.length ? touched : log('.');
 const [major, minor, patch] = latest.slice(1).split('.').map(Number), next = news.some(t => /^add\b/i.test(t)) ? `v${major}.${minor + 1}.0` : `v${major}.${minor}.${patch + 1}`;
 const notes = `${MARK}\n**What's new**\n\n${news.map(t => '- ' + t).join('\n')}\n\n${fs.readFileSync(path.join(root, '.github', 'release-notes.md'), 'utf8').replace(/\r\n/g, '\n')}`;

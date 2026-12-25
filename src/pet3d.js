@@ -94,21 +94,23 @@ vec3 lining(vec3 p, int e, vec3 col) { // wrapped on the front of the ear cone
   float fa = clamp((t - .12) / .20, 0., 1.), fb = clamp((t - .20) / .18, 0., 1.), rw = A[i].w, ha = (cone - .215 * rw) * sqrt(max(0., 1. - (1. - fa) * (1. - fa))), hb = (cone - .42 * rw) * sqrt(max(0., 1. - (1. - fb) * (1. - fb)));
   if (fa > 0. && ha > 0.) col = mix(col, cCream, edge((x - ha) * k) * see); if (fb > 0. && hb > 0.) col = mix(col, cTan, edge((x - hb) * k) * see); return col;
 }
+float red;                         // how much is comb
 vec2 limb;                         // birds: how much of this spot is flipper and how much is foot, 0..1
 vec3 paintBody(vec3 p) {
-  float best = onH ? egg(p, HC, HR) : 1e3; int part = 0; float T = 0., slant = 1., wing = 1e3, feet = 1e3, flop = 1e3, dl[4]; vec3 ax = vec3(0.);
+  float best = onH ? egg(p, HC, HR) : 1e3; int part = 0; float T = 0., slant = 1., wing = 1e3, feet = 1e3, flop = 1e3, comb = 1e3, dl[4]; vec3 ax = vec3(0.);
   dl[0] = dl[1] = dl[2] = dl[3] = 1e3; float de[2]; de[0] = de[1] = 1e3; int at = 0;
   uint todo = near1 & ~0xB0u, more = near2;                              // slots 4, 5 and 7 are never seen from outside
   while (todo != 0u || more != 0u) {
     int i; if (todo != 0u) { i = first(todo); todo &= todo - 1u; } else { i = 32 + first(more); more &= more - 1u; } float d = cone(p, i); int k = i < 4 ? 1 : i == 6 ? 2 : i == 8 ? 3 : i < CORE ? 9 : i < TAIL0 ? 4 + (i - LEG0) / 3 : 8;
     if (k == 2) de[0] = d; else if (k == 3) de[1] = d; else if (k == 4) dl[0] = min(dl[0], d); else if (k == 5) dl[1] = min(dl[1], d); else if (k == 6) dl[2] = min(dl[2], d); else if (k == 7) dl[3] = min(dl[3], d);
-    if (PANDA == 2 && k >= 4 && k < 8) { if (k < 6) wing = min(wing, d); else feet = min(feet, d); continue; }   // a bird's limbs go on top at the end
+    if (PANDA == 2 && k >= 4 && k < 8) { if (k < 6) wing = min(wing, d); else feet = min(feet, d); continue; }
+    if (PANDA == 2 && k == 9) { comb = min(comb, d); continue; }                // and so does a comb   // a bird's limbs go on top at the end
     if (MORE.w > 0. && (k == 2 || k == 3)) { float t = dot(p - A[i].xyz, D[i].xyz) * C[i].w; flop = min(flop, -melt(.05 - d, (t + .02) / sqrt(C[i].w), .30)); continue; }    // so do hanging ears
     if (d < best) { best = d; part = k; at = i; }
   }
   if (part == 8) { ax = B[at].xyz - A[at].xyz; T = (float(at - TAIL0) + clamp(dot(p - A[at].xyz, ax) / dot(ax, ax), 0., 1.)) * 9. / float(NP - TAIL0); }
   if (part == 8) slant = max(.3, length(normalize(ax).xy)) * TLEN;
-  vec3 col = cFur; seen = part; limb = vec2(0.); if (PANDA == 2) limb = vec2(edge(wing - .03), edge(feet - .03)); if (MORE.w > 0.) limb.x = edge(flop);
+  vec3 col = cFur; seen = part; limb = vec2(0.); red = PANDA == 2 ? edge(comb - .012) : 0.; if (PANDA == 2) limb = vec2(edge(wing - .03), edge(feet - .03)); if (MORE.w > 0.) limb.x = edge(flop);
   if (onM && min(egg(p, MC, MR), egg(p, NC, NR)) < best + .01) {
     if (PANDA == 2) return mix(cTan, cNose, edge(egg(p, NC, NR) - egg(p, MC, MR)));      // beak: upper half, lower half
     if (egg(p, NC, NR) < egg(p, MC, MR)) return cNose; vec3 d = p - MC, q = normalize(vec3(dot(d, HF), dot(d, HU), dot(d, HS)) / MR); vec2 e = onto(q, 0., -.16); float m = FACE.w, o = smoothstep(.02, .12, m);
@@ -135,12 +137,12 @@ vec3 paintBody(vec3 p) {
     if (PANDA == 0) for (float k = 0.; k < 3.; k += 1.) { float c = .08 + k * .20, sp = .92 - abs(k - 1.) * .12, w = 1. - pow(abs(ph) / sp, 2.); if (w > 0.) col = mix(col, cMark, edge(abs(s - c) * SLEN - .043 * sqrt(w))); }
     if (PANDA == 3 && SADDLE.x > 0.) col = mix(col, cBack, edge(oval(vec2((s - (SADDLE.y + SADDLE.z) * .5) * SLEN, ph * r), vec2((SADDLE.z - SADDLE.y) * .5 * SLEN, SADDLE.x * r))));
     if (SPOTS > 0) { float d = 1e3; for (int k = 0; k < SPOTS; k++) { float n = float(k), a = fract(n * .75488 + .40) * 5.0 - 2.5, g = fract(n * .56984 + .20) * 1.80 - .72; d = min(d, length(vec2((s - g) * SLEN, (ph - a) * r)) - .060 - .050 * fract(n * .414)); } col = mix(col, cBack, edge(d)); }
-    if (BIB > 0.) { vec3 w = d - SPN * SLEN; col = mix(col, cBelly, edge((acos(clamp(dot(normalize(w), normalize(SPN * .65 - DOR * .75)), -1., 1.)) - BIB) * length(w))); }
+    if (BIB > 0.) { vec3 w = d - SPN * SLEN; col = mix(col, cBelly, edge(max((acos(clamp(dot(normalize(w), normalize(SPN * .65 - DOR * .75)), -1., 1.)) - BIB) * length(w), best + .03 - min(min(dl[0], dl[1]), onH ? egg(p, HC, HR) : 1e3)))); }   // ends softly where legs and head begin
     if (part == 1 && BEL.z > .01) col = mix(col, cBelly, edge(oval(vec2((s - BEL.x) * SLEN, (PI - abs(ph)) * r), vec2(BEL.y * SLEN, BEL.z)))); if (PANDA == 2 && onH) col = mix(col, cFur, edge(egg(p, HC, HR) - best - .03)); return col;   // a bird's tummy ends softly under its chin
   }
 }
 
-vec3 paint(vec3 p) { vec3 c = paintBody(p); c = mix(mix(c, cPaw, limb.y), PANDA == 3 ? cEar : cMark, limb.x); if (max(limb.x, limb.y) > .5) seen = 4; return c; }
+vec3 paint(vec3 p) { vec3 c = paintBody(p); c = mix(c, cTongue, red); c = mix(mix(c, cPaw, limb.y), PANDA == 3 ? cEar : cMark, limb.x); if (max(limb.x, limb.y) > .5) seen = 4; return c; }
 
 void main() {
   px = 1. / VIEW.x; vec2 q = (gl_FragCoord.xy - ORG) * px; bool any = false;
@@ -218,6 +220,8 @@ function draw3d(out, o) {
     const up = unit([0, 1, 2].map(i => tip[i] - b[i])), f0 = [0, 1, 2].map(i => N.f[i] * .97 + N.s[i] * sd * .16), n = unit(f0.map((q, i) => q - up[i] * dot(f0, up))); earN.push(cam(n)); earW.push(cam(cross(up, n))); bones.push(['#3ecf8e', [head, b, tip]]);
   });
 
+  if (K.comb) K.comb.forEach(([f, u, r], i) => put(9 + i, at(head, N, f * .8, u * .72, 0), r * .8, at(head, N, f, u, 0), r, .02));
+
   /* legs */
   const hide = K.peek ? 0 : smooth(p.tuck * 1.6 - .3), ft = [], lg = [], HFr = frame(H, 0, 0);
   const small = clamp(K.head[0] / .65, .5, 1);                       // a small head must not vanish into the curl
@@ -227,7 +231,7 @@ function draw3d(out, o) {
     const f = p[n + 'f'], u = p[n + 'u'], s = p[n + 's'], o3 = LEG0 + i * 3, line = side < 0 ? '#ff6b81' : '#4db5ff';
     if (wing) { // flipper: broad in the middle, bowed slightly outwards
       const a = L(p.cf - .02, p.cu + .06, p.cs + side * K.body[1] * .80), b = L(f, Math.max(u, .09), s), m = mix3(a, b, .52), out = [m[0] - sh * side * .05, m[1] + .02, m[2] + ch * side * .05];
-      put(o3, a, .115, out, .135, .10); put(o3 + 1, out, .135, b, .075, .10); ft.push(0, 0, 0); lg.push(0, 0, 0, 0); bones.push([line, [a, out, b]]); return;
+      const [w0, w1, w2] = K.wing || [.115, .135, .075]; put(o3, a, w0, out, w1, .10); put(o3 + 1, out, w1, b, w2, .10); ft.push(0, 0, 0); lg.push(0, 0, 0, 0); bones.push([line, [a, out, b]]); return;
     }
     const back = p.tuckBack, r = K.paw[1], hipB = L(p.hf + .04 - .20 * back, Math.max(.16, p.hu - .36 + .22 * back), p.hs + side * .19), way = 1 - 2 * back, heel = L(f - .05 * way, Math.max(u + r, r), s), toe = L(f + .20 * way, Math.max(u + r * .9 + .06 * back, r * .9), s + side * .02), toe2 = L(f + .16 * way, Math.max(u + r * .8 + .06 * back, r * .8), s + side * .12);
     put(o3, hipB, K.leg[0], heel, K.leg[1], .05); put(o3 + 1, heel, r, toe, r * 1.05, .05); put(o3 + 2, heel, r * .9, toe2, r * .85, .05); ft.push(...cam(mix3(heel, toe, .4))); lg.push(0, 0, 0, 0); bones.push([line, [hipB, heel, toe]]);

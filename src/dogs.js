@@ -13,7 +13,7 @@ const SPOTTY = [[.95, .55, .15, .13, 0, 1], [-.28, .92, .13, .15, 0, 1], [-1.05,
 const LOOK = { marks: [], iris: false, snout: 1, earTip: 2, floppy: false, saddle: null, spots: 0, bib: 0 };
 
 const dog = o => ({
-  dog: true, flat: false, peek: false, rise: .10, body: [.50, .42], neck: [.38, .43], head: [.64, .60, .67], hr: .66, tuckHead: [-.08, -.10], leg: [.22, .155], paw: [.205, .135, .160], sock: 1.05, sockR: .30, tummy: [.42, .80, .40], shade: 0, farTint: 0, belly: .7,
+  dog: true, group: 'Dogs', flat: false, peek: false, rise: .10, body: [.50, .42], neck: [.38, .43], head: [.64, .60, .67], hr: .66, tuckHead: [-.08, -.10], leg: [.22, .155], paw: [.205, .135, .160], sock: 1.05, sockR: .30, tummy: [.42, .80, .40], shade: 0, farTint: 0, belly: .7,
   muzzle: [.60, -.22, .27, .175, .225], nose: [.835, -.135, .062, .055, .085], eyes: [.44, .10, .160, .190], pupil: .74, wag: .55,
   ...o,
   col: { outline: '#fffaf0', cream: '#fff6ea', belly: '#fff6ea', dark: '#fff6ea', darkFar: '#e8dccb', tip: '#fff6ea', tan: '#f2b3a6', eye: '#241a1a', nose: '#2b2022', mouth: '#8e2f2b', tongue: '#f2938a', pad: '#a8685c', iris: '#8fd0f5', ...o.col },
@@ -22,6 +22,7 @@ const dog = o => ({
 });
 
 Rig.addKind('fox', 'Fox', dog({
+  group: 'Wild animals',
   rise: .14, body: [.46, .385], head: [.63, .575, .69], leg: [.195, .135], sockR: .36, wag: .15, tummy: [.60, .70, .34],
   ear: { b: [-.02, .40, .38], t: [-.02, 1.16, .56], r: [.37, .31, .27, .17, .05], line: 1 }, muzzle: [.64, -.24, .32, .150, .190], nose: [.935, -.185, .055, .050, .075], eyes: [.46, .08, .150, .180],
   look: { marks: cheeks(1), snout: .10, earTip: .52, bib: .95 },

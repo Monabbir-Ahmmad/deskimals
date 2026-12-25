@@ -311,7 +311,8 @@ const ACTS = { left: () => strike(-1), right: () => strike(1), both: () => strik
 const KEEP = 'pet-preview', saved = (() => { try { return JSON.parse(localStorage.getItem(KEEP)) || {}; } catch { return {}; } })();
 const keep = o => { Object.assign(saved, o); try { localStorage.setItem(KEEP, JSON.stringify(saved)); } catch { /* private window */ } };
 if (bar && !inWE) {
-  const pick = k => { Rig.setKind(k); redraw(); bar.querySelectorAll('[data-kind]').forEach(q => q.setAttribute('aria-pressed', q.dataset.do === k)); keep({ kind: k }); };
+  const kinds = document.getElementById('kind'); Rig.fillMenu(kinds); kinds.addEventListener('change', () => { pick(kinds.value); kinds.blur(); });
+  const pick = k => { Rig.setKind(k); redraw(); kinds.value = Rig.kind; keep({ kind: Rig.kind }); };
   pick(saved.kind || 'cat');
   const dark = document.getElementById('dark'), theme = t => { cfg.theme = t; ground(); redraw(); dark.setAttribute('aria-pressed', t === 'dark'); keep({ theme: t }); };
   theme(saved.theme || 'dark'); dark.addEventListener('click', () => theme(cfg.theme === 'dark' ? 'light' : 'dark'));
@@ -325,7 +326,6 @@ if (bar && !inWE) {
 if (inWE || !bar) { if (bar) bar.remove(); } else bar.addEventListener('click', e => {
   wake(); redraw(); const b = e.target.closest('button'); if (!b) return; const k = b.dataset.do;
   if (k === 'bones') { cfg.bones = !cfg.bones; b.setAttribute('aria-pressed', cfg.bones); }
-  else if (b.hasAttribute('data-kind')) { Rig.setKind(k); bar.querySelectorAll('[data-kind]').forEach(q => q.setAttribute('aria-pressed', q === b)); keep({ kind: k }); }
   else if (ACTS[k]) ACTS[k]();
 });
 
