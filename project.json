@@ -1,6 +1,6 @@
 {
   "contentrating": "Everyone",
-  "description": "A small pet that follows your mouse, bats when you click, plays with yarn and naps when you stop.",
+  "description": "Small animals that live on your desktop. They follow your mouse, swipe when you click, play with yarn and nap when you stop.",
   "file": "index.html",
   "general": {
     "properties": {
@@ -149,6 +149,6 @@
   "tags": [
     "Animal"
   ],
-  "title": "Desk Pet",
+  "title": "Deskimals",
   "type": "web"
 }

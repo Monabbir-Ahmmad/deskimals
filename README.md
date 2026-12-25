@@ -1,6 +1,8 @@
-# Desk Pet
+# Deskimals
 
-An interactive wallpaper for Wallpaper Engine. A small cat (grey, black or white) or a red panda follows the mouse, swipes when you click, plays with yarn, purrs when you shake gently, gets dizzy when you shake hard, and naps when you stop.
+Small animals that live on your desktop: an interactive wallpaper for Wallpaper Engine. They follow the mouse, swipe when you click, play with yarn, purr when you shake gently, get dizzy when you shake hard, and nap when you stop.
+
+**Animals so far:** grey cat, black cat, white cat, red panda. More are planned, such as birds and fish.
 
 The characters, drawings and code are original.
 
@@ -15,9 +17,9 @@ Opening `index.html` directly works too.
 
 ## Put it in Wallpaper Engine
 
-    node dev/package.mjs "<Wallpaper Engine folder>/projects/myprojects/desk_pet"
+    node dev/package.mjs "<Wallpaper Engine folder>/projects/myprojects/deskimals"
 
-This writes only what the wallpaper needs (about 110 KB) and refuses to touch a folder that holds something else. It then shows up in Wallpaper Engine as "Desk Pet".
+This writes only what the wallpaper needs (about 110 KB) and refuses to touch a folder that holds something else. It then shows up in Wallpaper Engine as "Deskimals".
 
 To stay light, it redraws only the patch around the pet, and slows down while it rests ("Save power while resting").
 

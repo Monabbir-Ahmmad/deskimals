@@ -7,7 +7,7 @@ const FILES = ['project.json', 'rig.js', 'pet3d.js', 'scene.js', 'main.js'], pro
 
 // never write into a folder that holds something else
 if (fs.existsSync(out) && fs.readdirSync(out).length) {
-  let same = false; try { same = JSON.parse(fs.readFileSync(path.join(out, 'project.json'), 'utf8')).title === project.title; } catch { /* not a package of ours */ }
+  let same = false; try { same = JSON.parse(fs.readFileSync(path.join(out, 'project.json'), 'utf8')).title; same = same === project.title || same === 'Desk Pet'; } catch { /* not a package of ours */ }
   if (!same) { console.error(`Stopped: ${out} already holds something else.`); process.exit(1); }
 }
 fs.mkdirSync(out, { recursive: true });
