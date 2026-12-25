@@ -46,7 +46,7 @@ The live demo updates by itself a minute or so after a merge.
 
 Only the project owner can push version tags. Once `main` is ready:
 
-    git tag v1.1.0
-    git push origin v1.1.0
+    git tag v0.2.0
+    git push origin v0.2.0
 
 GitHub then builds the Wallpaper Engine zip and publishes it as a release. If the animals look different, first run `node dev/package.mjs --cover` (cover picture) and `node dev/pictures.mjs` (README pictures), then commit the results.

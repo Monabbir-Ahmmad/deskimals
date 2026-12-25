@@ -1,4 +1,4 @@
-# Push a tag such as v1.1.0 and GitHub builds the Wallpaper Engine zip and publishes it as a release.
+# Push a tag such as v0.2.0 and GitHub builds the Wallpaper Engine zip and publishes it as a release.
 name: Release
 on:
   push:
