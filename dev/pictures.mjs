@@ -9,6 +9,8 @@ const SCENES = {
   hero: { kind: 'cat', w: 1000, h: 360, S: 56, len: 10, act: `
     if (at(0) && clock < 1) go(190, 300, .01); if (at(.5)) go(500, 255, .5); if (at(1)) go(800, 300, .55); if (at(3.5)) click(-1); if (at(4.1)) click(1);
     if (at(5.3)) go(500, 255, .5); if (at(5.8)) go(190, 300, .55); if (at(8.6)) click(0);` },
+  penguin: { kind: 'penguin', w: 1000, h: 320, S: 58, len: 9.4, act: `
+    if (at(0) && clock < 1) go(150, 262, .01); if (at(.5)) go(300, 266, 1.1); if (at(2.6)) go(840, 262, .5); if (at(5.2)) click(0); if (at(6.1)) go(150, 262, .5);` },
   swipe: { kind: 'black', len: 2.6, act: `if (at(0) && clock < 1) { A.h = .87; go(m.x + 12, m.y + 10, .01); } if (at(.2)) click(-1); if (at(.95)) click(1); if (at(1.7)) click(0);` },
   yarn: { kind: 'white', yarn: true, len: 7.4, seed: 16, act: `
     if (at(.3)) go(yarn().x * S, yarn().z * S * SP - 12, .4); if (at(.75)) { yarn().held = true; go(150, 190, .45); } if (at(1.22)) release(); if (at(1.5)) go(180, 252, .6);` },

@@ -4,7 +4,7 @@
 //   node dev/package.mjs --cover              also redraws wallpaper/cover.jpg first (needs Microsoft Edge on Windows)
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { execFileSync } from 'node:child_process';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), args = process.argv.slice(2), redraw = args.includes('--cover'), out = path.resolve(args.find(a => a !== '--cover') || path.join(root, 'dist'));
-const SCRIPTS = ['rig.js', 'pet3d.js', 'scene.js', 'main.js'], project = JSON.parse(fs.readFileSync(path.join(root, 'wallpaper', 'project.json'), 'utf8'));
+const SCRIPTS = ['rig.js', 'penguin.js', 'pet3d.js', 'scene.js', 'main.js'], project = JSON.parse(fs.readFileSync(path.join(root, 'wallpaper', 'project.json'), 'utf8'));
 const FILES = [['LICENSE', 'LICENSE'], ['wallpaper/project.json', 'project.json'], ...SCRIPTS.map(f => ['src/' + f, 'src/' + f])];
 
 // never write into a folder that holds something else

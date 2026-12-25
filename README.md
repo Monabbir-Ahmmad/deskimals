@@ -28,7 +28,11 @@ An interactive wallpaper for [Wallpaper Engine](https://www.wallpaperengine.io).
   </tr>
 </table>
 
-You can pick a grey cat, a black cat, a white cat or a red panda. Birds and fish are planned.
+<img src="media/penguin.webp" width="100%" alt="A penguin waddling after the mouse, then diving onto its belly to slide across the screen">
+
+The penguin waddles, and slides on its belly when you make it hurry.
+
+You can pick a grey cat, a black cat, a white cat, a red panda or a penguin. More birds and fish are planned.
 
 ## Install
 
@@ -43,7 +47,7 @@ You can pick a grey cat, a black cat, a white cat or a red panda. Birds and fish
 
 | Setting | What it does |
 |---|---|
-| Animal | Grey cat, black cat, white cat or red panda |
+| Animal | Grey cat, black cat, white cat, red panda or penguin |
 | Background | Dark, light or your own colour |
 | Size and speed | From half to double |
 | Frame rate | 30, 60 or 90. It starts at 60 |
