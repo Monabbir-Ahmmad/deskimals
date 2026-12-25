@@ -64,7 +64,7 @@ function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   W = Math.max(1, Math.round(innerWidth * dpr)); H = Math.max(1, Math.round(innerHeight * dpr)); S = clamp(Math.min(H, W * .8) * .058 * cfg.size, 18, 260);
   for (const [c, m] of [[fg, PET], [toy, TOY]]) { c.width = Math.ceil((m.l + m.r) * S); c.height = Math.ceil((m.t + m.b) * S); c.style.width = c.width / dpr + 'px'; c.style.height = c.height / dpr + 'px'; }
-  Scene.S = S; ground();
+  Scene.S = S; ground(); redraw();
   A.x = ox * W / S; A.z = oz * H / (S * SP); plantFeet(); yarn = Scene.newYarn(yo[0] * W / S, yo[1] * H / (S * SP));
 }
 const bounds = (m = 1) => ({ x0: 1.2 * m, x1: W / S - 1.2 * m, z0: 1.9 * m / SP, z1: (H / S - .5 * m) / SP });
@@ -190,12 +190,24 @@ function patch(c, q, m, x, y) {
   const X = Math.round(x - m.l * S), Y = Math.round(y - m.t * S), at = `translate(${X / dpr}px, ${Y / dpr}px)`;
   q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.translate(-X, -Y); if (c.at !== at) { c.at = at; c.style.transform = at; }
 }
-function draw() {
+// Would a new picture look any different? Adds up how far the parts moved since the last one, in pixels.
+// A pet that only breathes needs a few pictures a second, and every one we skip also spares Wallpaper Engine and Windows the work of showing it.
+const REACH = { hy: .65, hp: .65, hr: .65, tb: 2.2, tc: 1.4, tq: 1, ty: 2.2, tw: 1.4, eye: .12, happy: .12, mouth: .12, ear: .3, gx: .03, gy: .03, tuck: .4, tuckBack: .4 }, JOINTS = Object.keys(STAND).filter(k => !(k in REACH));
+let shown = null; const redraw = () => { shown = null; };
+function changed() {
+  const v = A.view, q = shown; if (!q || !v || !cfg.calm || !Rig.is3d() || A.state === 'flop' || Scene.hearts.length || Scene.hits.length || Scene.zs.length || q.fx) return true;
+  let far = 0, sum = Math.abs(A.x - q.x) + Math.abs(A.z - q.z) + Math.abs(A.h - q.h) * 1.2; for (const k of JOINTS) far = Math.max(far, Math.abs(v[k] - q.v[k])); for (const k in REACH) sum += Math.abs((v[k] || 0) - (q.v[k] || 0)) * REACH[k];
+  let tail = 0; for (let i = 0; i < A.lag.length; i++) tail = Math.max(tail, Math.abs(A.lag[i] - q.lag[i])); return (far + sum + tail * 2.2) * S > .35;
+}
+function draw() { if (changed()) drawPet(); drawToy(); }
+function drawPet() {
+  shown = { x: A.x, z: A.z, h: A.h, v: Object.assign({}, A.view), lag: Array.from(A.lag), fx: Scene.hearts.length + Scene.hits.length + Scene.zs.length > 0 }; shots++;
   patch(fg, g, PET, A.x * S, A.z * SP * S);
   A.head = drawPanda(g, { pose: A.view || A.pose, heading: A.h, lag: A.lag, S, x: A.x * S, y: A.z * SP * S, bones: cfg.bones, t: T, shadow: Scene.shadow }) || A.head;
   const k = A.state === 'flop' ? smooth(A.st / .3) * (1 - smooth((A.st - 1.5) / .35)) : 0; if (k > .02) Scene.drawStars(g, A.head.headX, A.head.headY - S * .85, T, k);
   Scene.drawFx(g);
-  // the yarn is only redrawn when it has moved
+}
+function drawToy() { // the yarn is only redrawn when it has moved
   const look = cfg.yarn ? yarn.tail.reduce((n, q, i) => n + (q[0] * 3.1 + q[1] * 7.7) * (i + 1), yarn.x * 11.3 + yarn.z * 17.9 + yarn.a * 5.3).toFixed(3) : 'off';
   if (look !== toyLook) { toyLook = look; toy.hidden = !cfg.yarn; if (cfg.yarn) { patch(toy, tg, TOY, yarn.x * S, yarn.z * SP * S); Scene.drawYarn(tg, yarn); } }
   const z = yarn.z < A.z ? 0 : 2; if (toy.z !== z) { toy.z = z; toy.style.zIndex = z; }
@@ -213,10 +225,10 @@ function every() {
   const want = Math.min(+cfg.rate || 60, 90), rest = calm(), n = Math.max(1, Math.round(hz / want));
   return rest ? Math.max(n, Math.round(hz / rest)) : n;
 }
-// A resting pet hardly moves, so it needs fewer pictures: 60 a second sitting, 30 asleep. 0 = as many as possible.
+// Asleep, 20 pictures a second are plenty. 0 = as many as the frame rate allows.
 function calm() {
   if (!cfg.calm || A.from || A.going || A.purrK > .01 || A.busy || yarn.held || yarn.play > 0 || Math.abs(yarn.vx) + Math.abs(yarn.vz) > .03 || Scene.hearts.length || Scene.hits.length || T - mouse.t < .4) return 0;
-  return A.state === 'sleep' ? 30 : A.state === 'sit' ? 60 : 0;
+  return A.state === 'sleep' ? 20 : 0;
 }
 function tick(now) {
   raf = 0; const gap = now - last; last = now; if (gap > 0) acc = Math.min(acc + gap / 1000, .1);
@@ -224,7 +236,7 @@ function tick(now) {
   const beat = 1000 / hz, n = every();
   if (acc > 0 && now >= due - beat * .5) {
     due = now + n * beat; const steps = Math.max(1, Math.ceil(acc * 240 - .05)); for (let i = 0; i < steps; i++) update(acc / steps);
-    acc = 0; draw(); shots++;
+    acc = 0; draw();
     if (meter && now - since > 500) { meter.textContent = Math.round(shots * 1000 / (now - since)) + ' fps'; shots = 0; since = now; }
   }
   // Skipped refreshes cost next to nothing. (Timers would save a little more, but inside Wallpaper Engine they run late.)
@@ -279,6 +291,7 @@ window.wallpaperPropertyListener = {
     if (p.showfps) showFps(p.showfps.value);
     if (p.dancetomusic) cfg.music = p.dancetomusic.value;
     if (p.showbones) cfg.bones = p.showbones.value;
+    redraw();
     if (again) resize();
   },
   setPaused: setPause
@@ -296,9 +309,9 @@ const ACTS = { left: () => strike(-1), right: () => strike(1), both: () => strik
 const KEEP = 'pet-preview', saved = (() => { try { return JSON.parse(localStorage.getItem(KEEP)) || {}; } catch { return {}; } })();
 const keep = o => { Object.assign(saved, o); try { localStorage.setItem(KEEP, JSON.stringify(saved)); } catch { /* private window */ } };
 if (bar && !inWE) {
-  const pick = k => { Rig.setKind(k); bar.querySelectorAll('[data-kind]').forEach(q => q.setAttribute('aria-pressed', q.dataset.do === k)); keep({ kind: k }); };
+  const pick = k => { Rig.setKind(k); redraw(); bar.querySelectorAll('[data-kind]').forEach(q => q.setAttribute('aria-pressed', q.dataset.do === k)); keep({ kind: k }); };
   pick(saved.kind || 'cat');
-  const dark = document.getElementById('dark'), theme = t => { cfg.theme = t; ground(); dark.setAttribute('aria-pressed', t === 'dark'); keep({ theme: t }); };
+  const dark = document.getElementById('dark'), theme = t => { cfg.theme = t; ground(); redraw(); dark.setAttribute('aria-pressed', t === 'dark'); keep({ theme: t }); };
   theme(saved.theme || 'dark'); dark.addEventListener('click', () => theme(cfg.theme === 'dark' ? 'light' : 'dark'));
   for (const k in saved.tune || {}) Rig.tune(k, saved.tune[k]);
   const lim = document.getElementById('limit'); if ([...lim.options].some(q => q.value === saved.rate)) lim.value = saved.rate; cfg.rate = lim.value; lim.addEventListener('change', () => { cfg.rate = lim.value; keep({ rate: lim.value }); });
@@ -308,7 +321,7 @@ if (bar && !inWE) {
   }
 }
 if (inWE || !bar) { if (bar) bar.remove(); } else bar.addEventListener('click', e => {
-  wake(); const b = e.target.closest('button'); if (!b) return; const k = b.dataset.do;
+  wake(); redraw(); const b = e.target.closest('button'); if (!b) return; const k = b.dataset.do;
   if (k === 'bones') { cfg.bones = !cfg.bones; b.setAttribute('aria-pressed', cfg.bones); }
   else if (b.hasAttribute('data-kind')) { Rig.setKind(k); bar.querySelectorAll('[data-kind]').forEach(q => q.setAttribute('aria-pressed', q === b)); keep({ kind: k }); }
   else if (ACTS[k]) ACTS[k]();
