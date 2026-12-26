@@ -16,8 +16,8 @@ fs.mkdirSync(path.join(out, 'src'), { recursive: true });
 for (const [from, to] of FILES) fs.copyFileSync(path.join(root, from), path.join(out, to));
 for (const f of SCRIPTS) fs.rmSync(path.join(out, f), { force: true });                    // early packages kept the scripts next to index.html
 
-const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/\r\n/g, '\n'), cut = page.replace(/ *\/\* preview only \*\/[^]*?\/\* end preview only \*\/\n/, '').replace(/<!-- preview only -->[^]*?<!-- end preview only -->\n/, '').replace(/<title>.*?<\/title>/, `<title>${project.title}</title>`);
-if (cut.includes('id="bar"') || !cut.includes('main.js')) { console.error('Stopped: index.html does not look as expected.'); process.exit(1); }
+const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/\r\n/g, '\n'), cut = page.replace(/ *\/\* preview only \*\/[^]*?\/\* end preview only \*\/\n/, '').replace(/<!-- preview only -->[^]*?<!-- end preview only -->\n/g, '').replace(/<title>.*?<\/title>/, `<title>${project.title}</title>`);
+if (cut.includes('id="bar"') || cut.includes('demo.js') || !cut.includes('main.js')) { console.error('Stopped: index.html does not look as expected.'); process.exit(1); }
 fs.writeFileSync(path.join(out, 'index.html'), cut);
 
 // cover picture, drawn by the pet itself and kept in the project, so packaging works on any computer
