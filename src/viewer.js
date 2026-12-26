@@ -1,7 +1,8 @@
 /* Sprite sheet viewer: every animation, any direction, frame by frame. */
 (() => {
 'use strict';
-const { TAU, POSES, STAND, addPurr, newLag, drawPanda, clamp } = Rig, $ = id => document.getElementById(id), PER_ROW = 16, MAX_SHOWN = 240;
+const { TAU, POSES, STAND, addPurr, newLag, drawPanda, clamp } = Rig, $ = id => document.getElementById(id);
+let PER_ROW, MAX_SHOWN; const fitRow = () => { [PER_ROW, MAX_SHOWN] = innerWidth < 640 ? [6, 48] : [16, 240]; }; fitRow();   // fewer, bigger pictures side by side on a phone
 const gait = (run, dur) => ({ dur, pose: t => POSES.move(0, { phase: t / dur, run, amp: 1 }) });
 const paw = side => ({ dur: .6, once: true, pose: t => POSES.paw(t, { side }) });
 const CLIPS = {
@@ -105,7 +106,10 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 V.flags.forEach(q => { if (q.t == null) q.t = (q.frame - 1) / 16 * CLIPS[q.clip].dur; });   // marks from the older 16-frame sheet
-Rig.setKind(saved.kind || 'cat'); listFlags(); sync(); addEventListener('resize', allStale); requestAnimationFrame(t => { last = t; tick(t); });
+Rig.setKind(saved.kind || 'cat'); listFlags(); sync();
+// a phone's address bar only changes the height, which needs no redrawing
+let wide = innerWidth; addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; fitRow(); allStale(); });
+requestAnimationFrame(t => { last = t; tick(t); });
 Rig.ready.then(allStale);
 window.Viewer = { V, CLIPS, turn, pick, draw };
 })();

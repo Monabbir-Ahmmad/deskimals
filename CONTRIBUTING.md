@@ -15,7 +15,8 @@ Open `index.html` in a browser. There is nothing to install or build. `sheet.htm
 | The bunny, hamster, squirrel and raccoon | `src/small-animals.js` |
 | The birds, with their own moves | `src/birds.js`, `src/penguin.js` |
 | How the body is drawn in 3D | `src/pet3d.js` |
-| Behaviour, mouse, music | `src/main.js` |
+| Behaviour, mouse, touch, music | `src/main.js` |
+| The demo's buttons, animal picker and settings | `index.html` and `src/demo.js` |
 | Yarn, background, hearts, stars | `src/scene.js` |
 | The sprite sheet page | `sheet.html` and `src/viewer.js` |
 | Wallpaper Engine settings and cover picture | `wallpaper/` |

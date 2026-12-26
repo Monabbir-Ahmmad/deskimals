@@ -28,6 +28,8 @@ An interactive wallpaper for [Wallpaper Engine](https://www.wallpaperengine.io).
   </tr>
 </table>
 
+The [demo](https://monabbir-ahmmad.github.io/deskimals/) works on phones too: drag to lead them, tap to call them over for a swipe, rub to make them purr, and throw the yarn with your finger.
+
 ## Pick your animal
 
 <img src="media/animals.png" width="100%" alt="All 17 animals sitting together: cats, dogs, small animals, wild animals and birds">
